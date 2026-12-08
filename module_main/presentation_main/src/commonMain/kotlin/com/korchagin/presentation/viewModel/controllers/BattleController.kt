@@ -85,6 +85,7 @@ class BattleController(
             event?.currentPairIndex ?: 0
         }
 
+
     val isFullBattleRoundComplete: Flow<Boolean> =
         combine(
             currentEvent,
@@ -96,6 +97,8 @@ class BattleController(
                 false
             } else {
                 val judgeIds = event.judges.keys
+                    .map { it.removePrefix("judge_") }
+                    .toSet()
 
                 judgeIds.isNotEmpty() && pairs.all { pair ->
                     val left = event.participants[pair.left.userId]
@@ -117,43 +120,56 @@ class BattleController(
             currentRound
         ) { event, pairs, pairIndex, round ->
 
-            if (event == null) {
-                return@combine false
-            }
+            if (event == null) return@combine false
 
             val pair = pairs.getOrNull(pairIndex)
                 ?: return@combine false
 
-            val judgeIds = event.judges.keys
+            val judgeIds = getJudgeIds(event)
 
-            if (judgeIds.isEmpty()) {
-                return@combine false
-            }
+            if (judgeIds.isEmpty()) return@combine false
+
+            val leftParticipant = event.participants[pair.left.userId]
+                ?: return@combine false
+
+            val rightParticipant = event.participants[pair.right.userId]
+                ?: return@combine false
+
+            println("========== BATTLE DEBUG ==========")
+            println("Round: ${round.name}")
+            println("Judges: $judgeIds")
+            println("Left: ${leftParticipant.battlePoints}")
+            println("Right: ${rightParticipant.battlePoints}")
 
             judgeIds.all { judgeId ->
-                val leftScore = event.participants[pair.left.userId]
-                    ?.battlePoints
-                    ?.get(round.name)
-                    ?.get(judgeId)
+                val leftScore =
+                    leftParticipant.battlePoints[round.name]?.get(judgeId)
 
-                val rightScore = event.participants[pair.right.userId]
-                    ?.battlePoints
-                    ?.get(round.name)
-                    ?.get(judgeId)
+                val rightScore =
+                    rightParticipant.battlePoints[round.name]?.get(judgeId)
 
-                leftScore != null &&
-                        rightScore != null &&
-                        leftScore > 0 &&
-                        rightScore > 0
+                println(
+                    "Judge $judgeId: left=$leftScore, right=$rightScore"
+                )
+
+                leftScore != null && rightScore != null
             }
         }.distinctUntilChanged()
+
+
 
     private fun EventParticipants.isBattleComplete(
         judges: Set<String>,
         round: String
     ): Boolean {
         return judges.all { judgeId ->
-            (battlePoints[round]?.get(judgeId) ?: 0) > 0
+            battlePoints[round]?.containsKey(judgeId) == true
         }
     }
+}
+
+private fun getJudgeIds(event: EventModel): Set<String> {
+    return event.judges.keys
+        .map { it.removePrefix("judge_") }
+        .toSet()
 }

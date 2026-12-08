@@ -1,8 +1,9 @@
 package com.korchagin.presentation.models
 
+import androidx.compose.runtime.Immutable
 import com.korchagin.domain_main.models.CoachDomainModel
 
-
+@Immutable
 data class CoachModel(
     val id: String,
     val name: String,

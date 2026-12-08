@@ -1,6 +1,5 @@
 package org.korchagin.kmp
 
-import AppBackground
 import AppRoute
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

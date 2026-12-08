@@ -14,6 +14,7 @@ import com.korchagin.domain_main.useCase.elements.GetPowerElements
 import com.korchagin.domain_main.useCase.elements.GetStretchElements
 import com.korchagin.domain_main.useCase.events.GetEvents
 import com.korchagin.domain_main.useCase.events.RegisterToEvent
+import com.korchagin.domain_main.useCase.events.SetProtocolUrl
 import com.korchagin.domain_main.useCase.events.UnregisterFromEvent
 import com.korchagin.domain_main.useCase.judges.GetJudges
 import com.korchagin.domain_main.useCase.judges.RegisterJudgeToEvent
@@ -46,7 +47,8 @@ data class ElementUseCases(
 data class EventUseCases(
     val getEvents: GetEvents,
     val registerToEvent: RegisterToEvent,
-    val unregisterFromEvent: UnregisterFromEvent
+    val unregisterFromEvent: UnregisterFromEvent,
+    val setProtocolUrl: SetProtocolUrl
 )
 
 data class JudgeUseCases(

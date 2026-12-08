@@ -1,6 +1,7 @@
 package org.korchagin.kmp.activity.userMain.navigation
 
 import breakingkmpapp.composeapp.generated.resources.Res
+import breakingkmpapp.composeapp.generated.resources.events
 import breakingkmpapp.composeapp.generated.resources.heart
 import breakingkmpapp.composeapp.generated.resources.main
 import breakingkmpapp.composeapp.generated.resources.people
@@ -55,7 +56,7 @@ sealed class UserDestination(
 
     data object Events : UserDestination(
         "События",
-        icon = Res.drawable.star_default
+        icon = Res.drawable.events
     )
 
 }

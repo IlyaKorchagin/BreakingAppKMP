@@ -99,31 +99,69 @@ class SelectionController(
         }
 
     // Завершён ли весь отбор
-    val isSelectionComplete =
-        currentEvent
-            .map { event ->
-                event?.participants?.values?.all { participant ->
-                    participant.isComplete(event.judges.keys)
-                } ?: false
+    val isSelectionComplete = currentEvent
+        .map { event ->
+            if (event == null) {
+                println("❌ SELECTION: currentEvent == null")
+                return@map false
             }
-            .distinctUntilChanged()
+
+            val judgeIds = event.judges.keys
+                .map { it.removePrefix("judge_") }
+                .toSet()
+
+            println("========== SELECTION DEBUG ==========")
+            println("Event: ${event.title}")
+            println("Judges raw: ${event.judges.keys}")
+            println("Judge IDs: $judgeIds")
+            println("Participants count: ${event.participants.size}")
+
+            val result = event.participants.values.all { participant ->
+                val complete = participant.isComplete(judgeIds)
+
+                if (!complete) {
+                    val missingJudges = judgeIds.filter { judgeId ->
+                        val score = participant.selectionPoints[judgeId]
+                        score == null || score <= 0.0
+                    }
+
+                    println(
+                        """
+                    ❌ Participant: ${participant.name}
+                    User ID: ${participant.userId}
+                    Scores: ${participant.selectionPoints}
+                    Missing judges: $missingJudges
+                    """.trimIndent()
+                    )
+                }
+
+                complete
+            }
+
+            println("SELECTION COMPLETE: $result")
+            println("=====================================")
+
+            result
+        }
+        .distinctUntilChanged()
 
     // Все ли участники получили оценки от всех судей
-    val isSelectionFinished =
-        currentEvent.map { event ->
-            if (event == null) {
-                false
-            } else {
-                val judgeIds = event.judges.keys
+    val isSelectionFinished = currentEvent.map { event ->
+        if (event == null) {
+            false
+        } else {
+            val judgeIds = event.judges.keys
+                .map { it.removePrefix("judge_") }
+                .toSet()
 
-                event.participants.values.all { participant ->
-                    participant.selectionPoints.keys.containsAll(judgeIds) &&
-                            participant.selectionPoints.values.all { point ->
-                                point > 0
-                            }
-                }
-            }
+            judgeIds.isNotEmpty() &&
+                    event.participants.values.all { participant ->
+                        judgeIds.all { judgeId ->
+                            participant.selectionPoints[judgeId]?.let { it > 0 } == true
+                        }
+                    }
         }
+    }
 
     // Завершено ли голосование за текущую группу
     val isCurrentSelectionGroupComplete =

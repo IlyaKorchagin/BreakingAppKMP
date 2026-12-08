@@ -1,12 +1,8 @@
 package org.korchagin.kmp.uiElements
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -48,6 +44,7 @@ import org.korchagin.kmp.activity.userMain.homeScreen.screenItems.PostSection
 import org.korchagin.kmp.helper.setElementImage
 import org.korchagin.kmp.theme.colors.LocalAppColors
 
+
 @OptIn(ExperimentalFoundationApi::class, KoinExperimentalAPI::class)
 @Composable
 fun AnimatedTabWithHorizontalPager(
@@ -59,12 +56,35 @@ fun AnimatedTabWithHorizontalPager(
     stretch: List<ElementModel>,
     footWork: List<ElementModel>,
     pupil: PupilModel,
-    editMode: Boolean = false,
+    editMode: Boolean,
     onElementClick: (ElementModel) -> Unit
 ) {
     val mainViewModel = koinViewModel<MainViewModel>()
     val pagerState = rememberPagerState(initialPage = mainViewModel.elementTabPosition) {
         tabs.size
+    }
+    LaunchedEffect(pagerState.currentPage) {
+        mainViewModel.elementTabPosition = pagerState.currentPage
+        onTabSelected(pagerState.currentPage)
+    }
+    val freezePosts = remember(freeze, pupil) {
+        freeze.toPosts(pupil)
+    }
+
+    val powerPosts = remember(power, pupil) {
+        power.toPosts(pupil)
+    }
+
+    val ofpPosts = remember(ofp, pupil) {
+        ofp.toPosts(pupil)
+    }
+
+    val stretchPosts = remember(stretch, pupil) {
+        stretch.toPosts(pupil)
+    }
+
+    val footWorkPosts = remember(footWork, pupil) {
+        footWork.toPosts(pupil, footWork = true)
     }
     val scope = rememberCoroutineScope()
 
@@ -73,26 +93,23 @@ fun AnimatedTabWithHorizontalPager(
     ) {
         tabs.forEachIndexed { index, tab ->
             val selected = index == pagerState.currentPage
-            val scale = remember { Animatable(1f) }
+            val scale = remember { Animatable(1.2f) }
 
             LaunchedEffect(selected) {
-                onTabSelected(pagerState.currentPage)
-                mainViewModel.elementTabPosition = pagerState.currentPage
-                if (selected) {
-                    scale.animateTo(1.9f, animationSpec = spring())
-                } else {
-                    scale.animateTo(1.2f, animationSpec = spring())
-                }
+                scale.animateTo(
+                    targetValue = if (selected) 1.9f else 1.2f,
+                    animationSpec = spring()
+                )
             }
             Tab(
                 selected = selected,
                 onClick = {
                     scope.launch {
-                        mainViewModel.elementTabPosition = index
-                        onTabSelected(index)
                         pagerState.animateScrollToPage(
                             index,
-                            animationSpec = spring(stiffness = Spring.StiffnessLow)
+                            animationSpec = spring(
+                                stiffness = Spring.StiffnessLow
+                            )
                         )
                     }
                 }
@@ -110,7 +127,9 @@ fun AnimatedTabWithHorizontalPager(
                             .graphicsLayer(scaleX = scale.value, scaleY = scale.value)
                             .border(
                                 width = 1.dp,
-                                color = if (selected) LocalAppColors.current.mainGreen else  LocalAppColors.current.textDefault.copy(alpha = 0.7f),
+                                color = if (selected) LocalAppColors.current.mainGreen else LocalAppColors.current.textDefault.copy(
+                                    alpha = 0.7f
+                                ),
                                 shape = CircleShape
                             )
                     )
@@ -120,7 +139,7 @@ fun AnimatedTabWithHorizontalPager(
                         style = TextStyle(
                             color = if (selected)
                                 LocalAppColors.current.mainGreen
-                            else  LocalAppColors.current.textDefault.copy(alpha = 0.7f),
+                            else LocalAppColors.current.textDefault.copy(alpha = 0.7f),
                             fontSize = 11.sp
                         ),
                         maxLines = 1
@@ -130,7 +149,7 @@ fun AnimatedTabWithHorizontalPager(
         }
     }
 
-    HorizontalPager(state = pagerState) { page ->
+   /* HorizontalPager(state = pagerState) { page ->
         AnimatedVisibility(
             visible = pagerState.currentPage == page,
             enter = fadeIn(animationSpec = tween(durationMillis = 1200)),
@@ -141,65 +160,31 @@ fun AnimatedTabWithHorizontalPager(
                 modifier = Modifier
                     .fillMaxSize()
             ) {
-                when (page) {
+                when (page) {*/
+    HorizontalPager(
+        state = pagerState,
+        key = { page -> tabs[page].text }
+    ) { page ->
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            when (page) {
                     ElementsTab.FREEZE.ordinal -> {
-                        val posts: MutableList<Elements> =
-                            emptyList<Elements>().toMutableList()
-
-                        freeze.forEach {
-                            posts.add(
-                                Elements(
-                                    icon =
-                                        setElementImage(
-                                            elementTitle = it.title,
-                                            currentPupil = pupil,
-                                            info = it
-                                        ),
-                                    title = it.title,
-                                    block_description = it.blockDescription,
-                                    progress =
-                                        pupil.getProgress(it.title),
-                                    record = pupil.getRecord(it.title)
-                                )
-                            )
-                        }
                         PostSection(
-                            posts = posts,
+                            posts = freezePosts,
                             stateElement = freeze,
-                            //  navController = navController,
                             modifier = Modifier.fillMaxWidth(),
                             pupil = pupil,
                             editMode = editMode,
                             onElementClick = onElementClick
-
                         )
                     }
 
-
                     ElementsTab.POWER.ordinal -> {
-                        val posts: MutableList<Elements> =
-                            emptyList<Elements>().toMutableList()
-
-                        power.forEach {
-                            posts.add(
-                                Elements(
-                                    icon =
-                                        setElementImage(
-                                            elementTitle = it.title,
-                                            currentPupil = pupil,
-                                            info = it
-                                        ),
-                                    title = it.title,
-                                    block_description = it.blockDescription,
-                                    progress = pupil.getProgress(it.title),
-                                    record = pupil.getRecord(it.title)
-                                )
-                            )
-                        }
                         PostSection(
-                            posts = posts,
+                            posts = powerPosts,
                             stateElement = power,
-                            // navController = navController,
                             modifier = Modifier.fillMaxWidth(),
                             pupil = pupil,
                             editMode = editMode,
@@ -208,29 +193,9 @@ fun AnimatedTabWithHorizontalPager(
                     }
 
                     ElementsTab.OFP.ordinal -> {
-                        val posts: MutableList<Elements> =
-                            emptyList<Elements>().toMutableList()
-
-                        ofp.forEach {
-                            posts.add(
-                                Elements(
-                                    icon = setElementImage(
-                                        elementTitle = it.title,
-                                        currentPupil = pupil,
-                                        info = it
-                                    ),
-                                    title = it.title,
-                                    block_description = it.blockDescription,
-                                    progress = pupil.getProgress(it.title),
-                                    record = pupil.getRecord(it.title)
-                                )
-                            )
-                        }
-
                         PostSection(
-                            posts = posts,
+                            posts = ofpPosts,
                             stateElement = ofp,
-                            // navController = navController,
                             modifier = Modifier.fillMaxWidth(),
                             pupil = pupil,
                             editMode = editMode,
@@ -239,28 +204,9 @@ fun AnimatedTabWithHorizontalPager(
                     }
 
                     ElementsTab.STRETCH.ordinal -> {
-                        val posts: MutableList<Elements> =
-                            emptyList<Elements>().toMutableList()
-
-                        stretch.forEach {
-                            posts.add(
-                                Elements(
-                                    icon = setElementImage(
-                                        elementTitle = it.title,
-                                        currentPupil = pupil,
-                                        info = it
-                                    ),
-                                    title = it.title,
-                                    block_description = it.blockDescription,
-                                    progress = pupil.getProgress(it.title),
-                                    record = pupil.getRecord(it.title)
-                                )
-                            )
-                        }
                         PostSection(
-                            posts = posts,
+                            posts = stretchPosts,
                             stateElement = stretch,
-                            // navController = navController,
                             modifier = Modifier.fillMaxWidth(),
                             pupil = pupil,
                             editMode = editMode,
@@ -269,36 +215,45 @@ fun AnimatedTabWithHorizontalPager(
                     }
 
                     ElementsTab.FOOT.ordinal -> {
-                        val posts: MutableList<Elements> =
-                            emptyList<Elements>().toMutableList()
-
-                        footWork.forEach {
-                            posts.add(
-                                Elements(
-                                    icon = setElementImage(
-                                        elementTitle = it.title,
-                                        currentPupil = pupil,
-                                        info = it
-                                    ),
-                                    title = it.title,
-                                    block_description = "",
-                                    progress = 0.0f,
-                                    record = pupil.getRecord(it.title)
-                                )
-                            )
-                        }
                         PostSection(
-                            posts = posts,
+                            posts = footWorkPosts,
                             stateElement = footWork,
                             modifier = Modifier.fillMaxWidth(),
                             pupil = pupil,
                             editMode = editMode,
-                            footWork = true,
                             onElementClick = onElementClick
                         )
                     }
                 }
             }
         }
+  //  }
+
+}
+
+private fun List<ElementModel>.toPosts(
+    pupil: PupilModel,
+    footWork: Boolean = false
+): List<Elements> {
+    return map { element ->
+        Elements(
+            icon = setElementImage(
+                elementTitle = element.title,
+                currentPupil = pupil,
+                info = element
+            ),
+            title = element.title,
+            block_description = if (footWork) {
+                ""
+            } else {
+                element.blockDescription
+            },
+            progress = if (footWork) {
+                0f
+            } else {
+                pupil.getProgress(element.title)
+            },
+            record = pupil.getRecord(element.title)
+        )
     }
 }

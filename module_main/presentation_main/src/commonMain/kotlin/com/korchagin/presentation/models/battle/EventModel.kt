@@ -1,7 +1,6 @@
 package com.korchagin.presentation.models.battle
 
 import com.korchagin.domain_main.models.EventDomainModel
-import kotlin.Int
 
 
 data class EventModel(
@@ -9,10 +8,13 @@ data class EventModel(
     val title: String,
     val data: String ,
     val regUrl: String,
+    val judgesCount: Int,
     val participants: Map<String,EventParticipants> ,
-    val judges: Map<String, Boolean> = emptyMap(),
+    val judges: Map<String, Boolean>,
     val currentSelectionGroup: Int,
-    val currentPairIndex: Int
+    val currentPairIndex: Int,
+    val currentRound: String,
+    val protocolUrl: String
 )
 
 fun EventDomainModel.toEventModel() = EventModel(
@@ -22,8 +24,11 @@ fun EventDomainModel.toEventModel() = EventModel(
     regUrl = regUrl,
     participants = participants.mapValues { it.value.toEventParticipants() },
     judges = judges.toMap(),
+    judgesCount = judgesCount,
     currentSelectionGroup = currentSelectionGroup,
-    currentPairIndex = currentPairIndex
+    currentPairIndex = currentPairIndex,
+    currentRound = currentRound,
+    protocolUrl = protocolUrl
 )
 
 fun EventModel.toEventDomainModel() = EventDomainModel(
@@ -33,6 +38,9 @@ fun EventModel.toEventDomainModel() = EventDomainModel(
     regUrl = regUrl,
     participants = participants.mapValues { it.value.toEventParticipantsDomain() },
     judges = judges,
+    judgesCount = judgesCount,
     currentSelectionGroup = currentSelectionGroup,
-    currentPairIndex = currentPairIndex
+    currentPairIndex = currentPairIndex,
+    currentRound = currentRound,
+    protocolUrl = protocolUrl
 )

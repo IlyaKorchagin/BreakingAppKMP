@@ -8,19 +8,19 @@ import androidx.compose.ui.text.font.FontWeight.Companion.W600
 import androidx.compose.ui.unit.sp
 
 object Typography {
-    private var text3xl = Text3XL()
+    private val text3xl = Text3XL()
     fun text3xl(weights: FontWeights) = text3xl.style(weights)
 
-    private var text2xl = Text2XL()
+    private val text2xl = Text2XL()
     fun text2xl(weights: FontWeights) = text2xl.style(weights)
 
-    private var textLg = TextLG()
+    private val textLg = TextLG()
     fun textLg(weights: FontWeights) = textLg.style(weights)
 
-    private var textSm = TextSM()
+    private val textSm = TextSM()
     fun textSm(weights: FontWeights) = textSm.style(weights)
 
-    private var textXs = TextXS()
+    private val textXs = TextXS()
     fun textXs(weights: FontWeights) = textXs.style(weights)
 
 }

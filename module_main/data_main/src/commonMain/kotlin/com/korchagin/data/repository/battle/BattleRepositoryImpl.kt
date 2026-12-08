@@ -2,6 +2,8 @@ package com.korchagin.data.repository.battle
 
 import com.korchagin.data.models.EventEntry
 import com.korchagin.data.models.EventParticipantsEntry
+import com.korchagin.data.models.JudgeEntry
+import com.korchagin.data.models.ProtocolResponse
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.database.database
 import io.ktor.client.HttpClient
@@ -12,6 +14,12 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 class BattleRepositoryImpl(
     private val client: HttpClient
@@ -23,47 +31,125 @@ class BattleRepositoryImpl(
 
     override suspend fun sendBattleProtocol(
         participants: List<EventParticipantsEntry>,
-        event: EventEntry
-    ): Boolean {
+        event: EventEntry,
+        judges: List<JudgeEntry>
+    ): String? {
         try {
-            val sortedParticipants = participants
-                .filter { it.battlePosition > 0 }
-                .sortedBy { it.battlePosition }
-
-            sortedParticipants.forEach { participant ->
-                val lastRoundEntry = participant.battlePoints?.entries?.lastOrNull()
-
-                val payload = mapOf(
-                    "name" to participant.name,
-                    "selection_points" to "${participant.selectionPoints}",
-                    "last_round" to (lastRoundEntry?.key ?: ""),
-                    "points" to (lastRoundEntry?.value?.toString() ?: "0"),
-                    "battle_position" to "${participant.battlePosition}"
-                )
-
-                val responseText = client.post("${event.regUrl}/api/protocol") {
-                    contentType(ContentType.Application.Json)
-                    header("Accept", "*/*")
-                    setBody(payload)
-
-                    onUpload { bytesSentTotal, contentLength ->
-                        println("LOG: sent protocol: $bytesSentTotal / $contentLength")
-                    }
-                }.body<String>()
-
-                println(
-                    "Google script response for ${participant.name} = $responseText"
-                )
+            if (participants.isEmpty()) {
+                println("PROTOCOL ERROR: No participants")
+                return null
             }
 
-            return true
+            val judgesById = judges.associateBy {
+                it.id.removePrefix("judge_")
+            }
+
+            fun getJudgeNick(judgeId: String): String {
+                val judge = judgesById[judgeId.removePrefix("judge_")]
+
+                return judge?.nick
+                    ?.takeIf { it.isNotBlank() }
+                    ?: judge?.name
+                        ?.takeIf { it.isNotBlank() }
+                    ?: judgeId
+            }
+
+            val payload = buildJsonObject {
+                put("event_id", event.id)
+                put("event_name", event.title)
+
+                putJsonArray("participants") {
+                    participants.forEach { participant ->
+                        add(buildJsonObject {
+                            put("name", participant.name)
+                            put("battle_position", participant.battlePosition)
+
+                            put(
+                                "selection_total",
+                                participant.selectionPoints.values
+                                    .sum()
+                                    .roundToOneDecimal()
+                            )
+
+                            putJsonObject("selection_points") {
+                                participant.selectionPoints.forEach {
+                                        (judgeId, points) ->
+                                    put(
+                                        getJudgeNick(judgeId),
+                                        points.roundToOneDecimal()
+                                    )
+                                }
+                            }
+
+                            putJsonObject("rounds") {
+                                participant.battlePoints.forEach {
+                                        (round, scores) ->
+
+                                    putJsonObject(round) {
+                                        put("total", scores.values.sum())
+
+                                        putJsonObject("judges") {
+                                            scores.forEach {
+                                                    (judgeId, points) ->
+                                                put(
+                                                    getJudgeNick(judgeId),
+                                                    points
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        })
+                    }
+                }
+            }
+
+            val url = "${event.regUrl.trimEnd('/')}/api/protocol"
+
+            val response = client.post(url) {
+                contentType(ContentType.Application.Json)
+                header("Accept", "application/json")
+                setBody(payload)
+
+                onUpload { bytesSentTotal, contentLength ->
+                    println(
+                        "LOG: sent protocol: $bytesSentTotal / $contentLength"
+                    )
+                }
+            }
+
+            val responseText = response.body<String>()
+
+            println("Google script response = $responseText")
+
+            if (!response.status.isSuccess()) {
+                error("HTTP error: ${response.status}")
+            }
+
+            val result = Json {
+                ignoreUnknownKeys = true
+            }.decodeFromString<ProtocolResponse>(responseText)
+
+            if (result.status != "ok") {
+                error("Protocol error: ${result.message}")
+            }
+
+            val protocolUrl = result.spreadsheetUrl
+
+            if (protocolUrl.isNullOrBlank()) {
+                error("Google Sheets URL is empty")
+            }
+
+            println("PROTOCOL CREATED: $protocolUrl")
+
+            return protocolUrl
+
         } catch (e: Exception) {
-            println("Ошибка при записи протокола: $e")
-            return false
+            println("Ошибка при записи протокола: ${e.message}")
+            return null
         }
     }
-
-
     override suspend fun setBattlePoints(
         eventId: String,
         usersList: List<String>,
@@ -125,4 +211,7 @@ class BattleRepositoryImpl(
             .child("currentPairIndex")
             .setValue(pairIndex)
     }
+}
+private fun Double.roundToOneDecimal(): Double {
+    return kotlin.math.round(this * 10) / 10.0
 }

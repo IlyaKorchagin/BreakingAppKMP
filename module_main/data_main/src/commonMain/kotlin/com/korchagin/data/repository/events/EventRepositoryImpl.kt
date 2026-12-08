@@ -33,10 +33,78 @@ class EventRepositoryImpl(
 
     override fun getEvents(): Flow<List<EventEntry>> = channelFlow {
         eventsDB.valueEvents.collect { snapshot ->
-            val events = snapshot.children.mapNotNull {
+
+            val events = snapshot.children.mapNotNull { eventSnapshot ->
                 try {
-                    it.value<EventEntry>()
+                    // Читаем основные поля события
+                    val event = eventSnapshot.value<EventEntry>()
+
+                    // Отдельно читаем участников
+                    val participants = eventSnapshot
+                        .child("participants")
+                        .children
+                        .associate { participantSnapshot ->
+
+                            val participant =
+                                participantSnapshot.value<EventParticipantsEntry>()
+
+                            // Восстанавливаем selectionPoints
+                            val selectionPoints = participantSnapshot
+                                .child("selectionPoints")
+                                .children
+                                .mapNotNull { pointSnapshot ->
+                                    val judgeId = pointSnapshot.key
+                                        ?: return@mapNotNull null
+
+                                    val point = pointSnapshot.value
+                                        ?.toString()
+                                        ?.toDoubleOrNull()
+                                        ?: return@mapNotNull null
+
+                                    judgeId to point
+                                }
+                                .toMap()
+
+                            // Восстанавливаем battlePoints
+                            val battlePoints = participantSnapshot
+                                .child("battlePoints")
+                                .children
+                                .mapNotNull { roundSnapshot ->
+                                    val roundName = roundSnapshot.key
+                                        ?: return@mapNotNull null
+
+                                    val scores = roundSnapshot.children
+                                        .mapNotNull { scoreSnapshot ->
+                                            val judgeId = scoreSnapshot.key
+                                                ?: return@mapNotNull null
+
+                                            val score = scoreSnapshot.value
+                                                ?.toString()
+                                                ?.toDoubleOrNull()
+                                                ?.toInt()
+                                                ?: return@mapNotNull null
+
+                                            judgeId to score
+                                        }
+                                        .toMap()
+
+                                    roundName to scores
+                                }
+                                .toMap()
+
+                            participantSnapshot.key!! to participant.copy(
+                                selectionPoints = selectionPoints,
+                                battlePoints = battlePoints
+                            )
+                        }
+
+                    // Подставляем восстановленных участников в событие
+                    event.copy(participants = participants)
+
                 } catch (e: Exception) {
+                    println(
+                        "Ошибка чтения события ${eventSnapshot.key}: ${e.message}"
+                    )
                     null
                 }
             }.filter { event ->
@@ -44,7 +112,22 @@ class EventRepositoryImpl(
                 eventDate != null && eventDate >= today
             }
 
+            // Отладочная информация
+            events.forEach { event ->
+                println("========== EVENT DEBUG ==========")
+                println("EVENT: ${event.title}")
+
+                event.participants.forEach { (id, participant) ->
+                    println("PARTICIPANT: $id")
+                    println("SELECTION POINTS: ${participant.selectionPoints}")
+                    println("BATTLE POINTS: ${participant.battlePoints}")
+                }
+
+                println("=================================")
+            }
+
             println("Log: repo events - $events")
+
             send(events)
         }
     }
@@ -118,17 +201,21 @@ class EventRepositoryImpl(
         return true
     }
 
+
     override suspend fun unregisterFromEvent(
         pupil: UserEntry,
         event: EventEntry
     ): Boolean {
-        val eventRoot = eventsDB.child(event.title)
-        val participantsRef = eventRoot.child("participants")
+        val participantsRef = eventsDB
+            .child(event.title)
+            .child("participants")
+
         val eventRef = participantsRef.child(pupil.id)
 
         val snapshot = eventRef.valueEvents.first()
 
-        if (snapshot.value == null) {
+        // Проверяем наличие участника, не обращаясь к snapshot.value
+        if (snapshot.children.toList().isEmpty()) {
             println("⚠ Пользователь не был зарегистрирован")
             return false
         }
@@ -136,8 +223,10 @@ class EventRepositoryImpl(
         val participant = snapshot.value<EventParticipantsEntry>()
         val removedOrder = participant.selectionOrder
 
+        // Удаляем участника
         eventRef.removeValue()
 
+        // Получаем оставшихся участников
         val participantsSnapshot = participantsRef.valueEvents.first()
 
         participantsSnapshot.children.forEach { child ->
@@ -154,5 +243,16 @@ class EventRepositoryImpl(
         println("🗑 Пользователь ${pupil.name} удалён, порядок сдвинут")
 
         return true
+    }
+
+
+    override suspend fun setProtocolUrl(
+        eventId: String,
+        protocolUrl: String
+    ) {
+        eventsDB
+            .child(eventId)
+            .child("protocolUrl")
+            .setValue(protocolUrl)
     }
 }

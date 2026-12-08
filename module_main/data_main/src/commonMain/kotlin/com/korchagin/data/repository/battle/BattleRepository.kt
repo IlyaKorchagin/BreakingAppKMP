@@ -2,12 +2,14 @@ package com.korchagin.data.repository.battle
 
 import com.korchagin.data.models.EventEntry
 import com.korchagin.data.models.EventParticipantsEntry
+import com.korchagin.data.models.JudgeEntry
 
 interface BattleRepository {
     suspend fun sendBattleProtocol(
         participants: List<EventParticipantsEntry>,
-        event: EventEntry
-    ): Boolean
+        event: EventEntry,
+        judges: List<JudgeEntry>
+    ): String?
 
     suspend fun setBattlePoints(
         eventId: String,

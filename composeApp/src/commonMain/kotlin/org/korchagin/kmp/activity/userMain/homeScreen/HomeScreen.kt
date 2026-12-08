@@ -117,6 +117,7 @@ fun HomeScreen(
                         onTabSelected = {
                             selectedTabIndex = it
                         },
+                        editMode = state.pupil.role == "admin",
                         onElementClick = onElementClick
                     )
                 }

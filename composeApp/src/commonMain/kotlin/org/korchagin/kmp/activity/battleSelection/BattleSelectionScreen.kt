@@ -73,7 +73,11 @@ fun BattleSelectionScreen(
     val isSelectionFinished by mainViewModel.isSelectionFinished
         .collectAsState(false)
 
-
+    LaunchedEffect(isSelectionFinished) {
+        if (isSelectionFinished) {
+            onBattleClick()
+        }
+    }
     if (selectedJudge != null) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -213,11 +217,6 @@ fun BattleSelectionScreen(
 
         }
     } else {
-        LaunchedEffect(isSelectionFinished) {
-            if (isSelectionFinished) {
-                onBattleClick()
-            }
-        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -233,12 +232,14 @@ fun BattleSelectionScreen(
                     index == currentEvent?.currentSelectionGroup
 
 
-                val isFinished =
-                    group.all { participant ->
-                        participant.isComplete(
-                            currentEvent?.judges?.keys ?: emptySet()
-                        )
-                    }
+                val judgeIds = currentEvent?.judges?.keys
+                    ?.map { it.removePrefix("judge_") }
+                    ?.toSet()
+                    ?: emptySet()
+
+                val isFinished = group.all { participant ->
+                    participant.isComplete(judgeIds)
+                }
 
 
                 if (!isFinished || isCurrent) {

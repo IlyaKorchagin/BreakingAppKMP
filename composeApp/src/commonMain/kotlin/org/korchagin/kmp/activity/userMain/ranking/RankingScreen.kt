@@ -62,12 +62,15 @@ fun RankingScreen(
         RankingTable(
             selected = selected,
             pupils = sortedPupils,
-            mainViewModel = mainViewModel,
-            onProfileClick = onProfileClick,
+            onPupilClick = { pupil ->
+                mainViewModel.setClickedPupil(pupil)
+                onProfileClick()
+            },
             listState = listState,
             valueProvider = valueProvider,
             valueTitle = valueTitle,
-            maxValue = maxValue
+            maxValue = maxValue,
+            checkedState = mainViewModel.checkedState
         )
     }
 }

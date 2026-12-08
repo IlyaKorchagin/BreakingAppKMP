@@ -134,8 +134,9 @@ fun EditUserScreen() {
                             ofp = state.ofp,
                             stretch = state.stretch,
                             footWork = state.footWork,
-                            pupil = state.pupil,
+                            pupil = pupil,
                             tabs = imageWithTexts,
+                            editMode = state.pupil.role == "admin",
                             onTabSelected = {
                                 selectedTabIndex = it
                             },

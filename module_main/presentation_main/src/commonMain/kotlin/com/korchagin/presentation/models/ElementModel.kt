@@ -1,24 +1,26 @@
 package com.korchagin.presentation.models
 
+import androidx.compose.runtime.Immutable
 import com.korchagin.domain_main.models.ElementDomainModel
 
+@Immutable
 data class ElementModel(
-    var title: String = "",
-    var image: String = "",
-    var description: String = "",
-    var blockDescription: String = "",
-    var progress10: String = "",
-    var progress20: String = "",
-    var progress30: String = "",
-    var progress40: String = "",
-    var progress50: String = "",
-    var progress60: String = "",
-    var progress70: String = "",
-    var progress80: String = "",
-    var progress90: String = "",
-    var progress100: String = "",
-    var videoUrl: String = "",
-    var videoRutube: String = ""
+    val title: String = "",
+    val image: String = "",
+    val description: String = "",
+    val blockDescription: String = "",
+    val progress10: String = "",
+    val progress20: String = "",
+    val progress30: String = "",
+    val progress40: String = "",
+    val progress50: String = "",
+    val progress60: String = "",
+    val progress70: String = "",
+    val progress80: String = "",
+    val progress90: String = "",
+    val progress100: String = "",
+    val videoUrl: String = "",
+    val videoRutube: String = ""
 )
 fun ElementDomainModel.toElementModel(): ElementModel {
     return ElementModel(

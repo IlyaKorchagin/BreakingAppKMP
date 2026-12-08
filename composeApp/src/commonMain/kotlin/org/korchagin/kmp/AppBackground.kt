@@ -1,3 +1,5 @@
+package org.korchagin.kmp
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope

@@ -8,4 +8,9 @@ interface EventRepository {
     fun getEvents(): Flow<List<EventEntry>>
     suspend fun registerToEvent(pupil: UserEntry, event: EventEntry): Boolean
     suspend fun unregisterFromEvent(pupil: UserEntry, event: EventEntry): Boolean
+
+    suspend fun setProtocolUrl(
+        eventId: String,
+        protocolUrl: String
+    )
 }

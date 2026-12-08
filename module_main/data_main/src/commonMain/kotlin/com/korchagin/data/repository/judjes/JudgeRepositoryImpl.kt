@@ -19,13 +19,13 @@ class JudgeRepositoryImpl : JudgeRepository {
     }
 
     override fun getJudges(): Flow<List<JudgeEntry>> = channelFlow {
-        judgesDB.valueEvents.collect { judge ->
-            val judges = judge.children.mapNotNull {
+        judgesDB.valueEvents.collect { snapshot ->
+
+            val judges = snapshot.children.mapNotNull { child ->
                 try {
-                    println("LOG: ${it.value}")
-                    it.value<JudgeEntry>()
+                    val judge = child.value<JudgeEntry>()
+                    judge
                 } catch (e: Exception) {
-                    println("Error decoding coaches: ${e.message}")
                     null
                 }
             }
@@ -38,14 +38,15 @@ class JudgeRepositoryImpl : JudgeRepository {
         judge: JudgeEntry,
         event: EventEntry
     ): Boolean {
+        val judgeKey = "judge_${judge.id}"
+
         val eventRef = eventsDB.child(event.title)
             .child("judges")
-            .child(judge.id)
+            .child(judgeKey)
 
         val snapshot = eventRef.valueEvents.first()
 
         if (snapshot.value != null) {
-            println("⚠ Пользователь уже зарегистрирован")
             return false
         }
 
@@ -58,9 +59,11 @@ class JudgeRepositoryImpl : JudgeRepository {
         judge: JudgeEntry,
         event: EventEntry
     ): Boolean {
+        val judgeKey = "judge_${judge.id}"
+
         val eventRef = eventsDB.child(event.title)
             .child("judges")
-            .child(judge.id)
+            .child(judgeKey)
 
         val snapshot = eventRef.valueEvents.first()
 
@@ -71,7 +74,6 @@ class JudgeRepositoryImpl : JudgeRepository {
 
         return try {
             eventRef.removeValue()
-            println("🗑 Пользователь ${judge.name} отписан от события ${event.title}")
             true
         } catch (e: Exception) {
             println("❌ Ошибка при удалении из Firebase: ${e.message}")
