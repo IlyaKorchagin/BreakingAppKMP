@@ -46,87 +46,145 @@ class PupilsController(
 
     var tmpPupils: List<PupilModel> = emptyList()
 
+    private fun round2(value: Double): Double =
+        (value * 100).roundToInt() / 100.0
+
     fun culcPupilRating() {
-        clickedPupil.value?.let { pupil ->
-            // Растяжка
-            val stretchRating = (pupil.twine + pupil.fold + pupil.butterfly + pupil.shoulders) / 4.0
-            pupil.strechingRating = stretchRating.let { (it * 100).roundToInt() / 100.0 }
+        val pupil = clickedPupil.value ?: return
 
-            // Подкачка
-            val ofpRating =
-                (pupil.angle + pupil.bridge + pupil.finger + pupil.handstand + pupil.horizont + pupil.pushUps + pupil.pressUpHandstand + pupil.sitUps + pupil.handJump + pupil.handWalk + pupil.handTouchLegs + pupil.turtleToHandstand) / 12.0
-            pupil.ofpRating = ofpRating.let { (it * 100).roundToInt() / 100.0 }
+        val stretchRating = round2(
+            (pupil.twine + pupil.fold + pupil.butterfly + pupil.shoulders) / 4.0
+        )
 
-            // Стойки
-            val freezeRating =
-                ((pupil.babyfrezze * 0.5 + pupil.turtlefrezze * 0.75 + pupil.shoulderfrezze * 0.5 + pupil.headfrezze * 0.5 + pupil.headhollowbackfrezze * 0.75 + pupil.hollowbackfrezze + pupil.invertfrezze + pupil.onehandfrezze + pupil.chairfrezze + pupil.elbowfrezze + pupil.airBabyfrezze) / 9).let { (it * 100).roundToInt() / 100.0 }
-            pupil.freezeRating = freezeRating.let { (it * 100).roundToInt() / 100.0 }
+        val ofpRating = round2(
+            (
+                    pupil.angle + pupil.bridge + pupil.finger + pupil.handstand +
+                            pupil.horizont + pupil.pushUps + pupil.pressUpHandstand +
+                            pupil.sitUps + pupil.handJump + pupil.handWalk +
+                            pupil.handTouchLegs + pupil.turtleToHandstand
+                    ) / 12.0
+        )
 
-            // Powermove
-            val powerMoveRating =
-                (pupil.airflare + pupil.backspin * 0.2 + pupil.cricket * 0.6 + pupil.elbowairflare + pupil.flare * 0.8 + pupil.jackhammer * 0.8 + pupil.halo * 0.8 + pupil.headspin * 0.4 + pupil.munchmill * 0.7 + pupil.double * 0.8 + pupil.grabmill * 0.7 + pupil.superman * 0.7 + pupil.tombstone * 0.8 + pupil.windmillToHandstand + pupil.ninetyNine + pupil.swipes * 0.6 + pupil.turtle * 0.4 + pupil.ufo + pupil.web * 0.5 + pupil.windmill * 0.4 + pupil.wolf * 0.8) / 14
-            pupil.powermoveRating = powerMoveRating.let { (it * 100).roundToInt() / 100.0 }
+        val freezeRating = round2(
+            (
+                    pupil.babyfrezze * 0.5 +
+                            pupil.turtlefrezze * 0.75 +
+                            pupil.shoulderfrezze * 0.5 +
+                            pupil.headfrezze * 0.5 +
+                            pupil.headhollowbackfrezze * 0.75 +
+                            pupil.hollowbackfrezze +
+                            pupil.invertfrezze +
+                            pupil.onehandfrezze +
+                            pupil.chairfrezze +
+                            pupil.elbowfrezze +
+                            pupil.airBabyfrezze
+                    ) / 9.0
+        )
 
-            // Общий рейтинг
-            pupil.rating =
-                ((pupil.freezeRating + pupil.ofpRating * 0.6 + pupil.strechingRating * 0.4 + pupil.powermoveRating * 2) / 4).let { (it * 100).roundToInt() / 100.0 }
+        val powerMoveRating = round2(
+            (
+                    pupil.airflare +
+                            pupil.backspin * 0.2 +
+                            pupil.cricket * 0.6 +
+                            pupil.elbowairflare +
+                            pupil.flare * 0.8 +
+                            pupil.jackhammer * 0.8 +
+                            pupil.halo * 0.8 +
+                            pupil.headspin * 0.4 +
+                            pupil.munchmill * 0.7 +
+                            pupil.double * 0.8 +
+                            pupil.grabmill * 0.7 +
+                            pupil.superman * 0.7 +
+                            pupil.tombstone * 0.8 +
+                            pupil.windmillToHandstand +
+                            pupil.ninetyNine +
+                            pupil.swipes * 0.6 +
+                            pupil.turtle * 0.4 +
+                            pupil.ufo +
+                            pupil.web * 0.5 +
+                            pupil.windmill * 0.4 +
+                            pupil.wolf * 0.8
+                    ) / 14.0
+        )
 
-            recalculateAllPositions()
+        val rating = round2(
+            (
+                    freezeRating +
+                            ofpRating * 0.6 +
+                            stretchRating * 0.4 +
+                            powerMoveRating * 2
+                    ) / 4.0
+        )
 
-        }
+        val updatedPupil = pupil.copy(
+            strechingRating = stretchRating,
+            ofpRating = ofpRating,
+            freezeRating = freezeRating,
+            powermoveRating = powerMoveRating,
+            rating = rating
+        )
+
+        _clickedPupil.value = updatedPupil
+        recalculateAllPositions(updatedPupil)
     }
 
-    fun recalculateAllPositions() {
-
+    fun recalculateAllPositions(updatedPupil: PupilModel? = clickedPupil.value) {
+        // Сохраняем исходный список для последующего сравнения перед записью.
         tmpPupils = _pupils.value.toList()
 
         val allPupils = _pupils.value.toMutableList()
 
-        clickedPupil.value?.let { updated ->
-            val existingIndex = allPupils.indexOfFirst { it.id == updated.id }
+        updatedPupil?.let { updated ->
+            val index = allPupils.indexOfFirst { it.id == updated.id }
 
-            if (existingIndex != -1) {
-                allPupils[existingIndex] = updated
+            if (index >= 0) {
+                allPupils[index] = updated
             } else {
                 allPupils.add(updated)
             }
         }
 
-        val sorted = allPupils.sortedByDescending { it.rating }
-
-        val updatedList = sorted.mapIndexed { index, pupil ->
-            pupil.copy(
-                currentPosition = pupil.currentPosition,
-                newPosition = index + 1
-            )
-        }
+        val updatedList = allPupils
+            .sortedByDescending { it.rating }
+            .mapIndexed { index, pupil ->
+                pupil.copy(newPosition = index + 1)
+            }
 
         _pupils.value = updatedList
+
+        // Синхронизируем выбранную модель с копией из списка,
+        // включая пересчитанную newPosition.
+        _clickedPupil.value = updatedPupil
+            ?.let { selected -> updatedList.firstOrNull { it.id == selected.id } }
     }
 
     fun updatePositionsAndSave() {
+        val selected = clickedPupil.value
+        println("SAVE: clicked pupil = ${selected?.id}, progress = ${selected?.airBabyfrezze}")
+
+        val selectedId = selected?.id ?: return
+
         culcPupilRating()
-        val changedUsers = emptyList<PupilModel>().toMutableList()
-        // val changedUsers = _pupils.value.filter { it.newPosition != it.currentPosition }
-        val tmpMap = tmpPupils.associateBy { it.id }
 
-        _pupils.value.forEach { pupil ->
-            val tmp = tmpMap[pupil.id]
-            if (tmp != null) {
-                println("LOG: Change - ${pupil.name} newPosition: ${pupil.newPosition} | TMP - ${tmp.name} curPosition: ${tmp.newPosition}")
-                if (pupil.newPosition != tmp.newPosition || tmp.newPosition != tmp.currentPosition) {
-                    changedUsers.add(pupil)
-                }
-            }
+        val changedUsers = _pupils.value.filter { pupil ->
+            pupil.id == selectedId ||
+                    pupil.newPosition != pupil.currentPosition
         }
-        if (changedUsers.isEmpty()) changedUsers.add(clickedPupil.value!!)
 
-        changedUsers.forEach { println("LOG: ChangeUsers - ${it.name} current Position: ${it.currentPosition} newPosition: ${it.newPosition}") }
-        // Сохраняем пользователя (вызов suspend, надо запускать в coroutine)
+        println("SAVE: users to save = ${changedUsers.map { it.id }}")
+
+        if (changedUsers.isEmpty()) return
+
         scope.launch {
-            pupilsUseCases.savePupil.savePupil(changedUsers.map { it.toPupilDomainModel() })  // Преобразуй в нужный формат
-            //    _clickedPupil.value?.let { mainUseCase.savePupil.savePupil(it.toPupilDomainModel()) }
-
+            try {
+                pupilsUseCases.savePupil.savePupil(
+                    changedUsers.map { it.toPupilDomainModel() }
+                )
+                println("SAVE: request completed")
+            } catch (e: Exception) {
+                println("SAVE: failed: ${e.message}")
+                e.printStackTrace()
+            }
         }
     }
 }

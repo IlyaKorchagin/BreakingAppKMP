@@ -140,7 +140,8 @@ fun UserRoute(
                     currentDestination = eventsDestination,
                     onDestinationChange = {
                         eventsDestination = it
-                    }
+                    },
+                    isAdmin = false
                 )
             }
         }

@@ -49,7 +49,7 @@ fun BattleHeader(
         ) {
             Column {
                 Text(
-                    text = "STREET BATTLE",
+                    text = "ТЕКУЩИЙ РАУНД",
                     color = Color(0xFF54D6D0),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -68,7 +68,7 @@ fun BattleHeader(
                 horizontalAlignment = Alignment.End
             ) {
                 Text(
-                    text = "BATTLE",
+                    text = "ТЕКУЩАЯ ПАРА",
                     color = Color(0xFFFFD84D),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold

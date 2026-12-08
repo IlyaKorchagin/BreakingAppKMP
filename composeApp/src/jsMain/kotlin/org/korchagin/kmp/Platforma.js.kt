@@ -1,14 +1,28 @@
 package org.korchagin.kmp
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.unit.sp
 import dev.gitlive.firebase.storage.Data
-import kotlinx.browser.document
 import org.khronos.webgl.Uint8Array
 import org.khronos.webgl.set
-import org.w3c.dom.HTMLImageElement
 
 @Composable
+actual fun GifImage(
+    drawable: String,
+    onLoaded: () -> Unit
+) {
+    androidx.compose.material3.Text(
+        text = "BreakingApp",
+        color = androidx.compose.ui.graphics.Color.White,
+        fontSize = 32.sp
+    )
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        onLoaded()
+    }
+}
+
+/*@Composable
 actual fun GifImage(
     drawable: String,
     onLoaded: () -> Unit
@@ -32,7 +46,7 @@ actual fun GifImage(
             root?.removeChild(img)
         }
     }
-}
+}*/
 
 actual val currentPlatform: PlatformType
     get() = PlatformType.JS

@@ -44,12 +44,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.koin.mp.KoinPlatform.getKoin
 
 class MainViewModel(
     private val elementUseCases: ElementUseCases,
@@ -198,6 +198,7 @@ class MainViewModel(
     val isCurrentSelectionGroupComplete =
         selectionController.isCurrentSelectionGroupComplete
 
+
     fun setSelectionPoints(participantId: String, point: Float) =
         selectionController.setSelectionPoints(participantId, point)
 
@@ -295,70 +296,65 @@ class MainViewModel(
     }
 
 
-
-
-
-    fun EventParticipants.isBattleComplete(judges: Set<String>, round: String): Boolean {
-        // Проверяем, что для каждого судьи есть оценка на указанном круге
-        return judges.all { judgeId ->
-            (battlePoints[round]?.containsKey(judgeId) == true) &&
-                    (battlePoints[round]?.get(judgeId) ?: 0) > 0
-        }
-    }
-
-
-
-
     fun getJudgeResults(
-        pair: BattlePair
+        pair: BattlePair,
+        event: EventModel,
+        round: Rounds
     ): List<JudgeResult> {
 
-        val round = _currentRound.value.name
-
-        val event = events.value
-            .firstOrNull { it.id == _currentEventId.value }
+        val left = event.participants[pair.left.userId]
             ?: return emptyList()
 
-        return event.judges.keys.mapNotNull { judgeId ->
+        val right = event.participants[pair.right.userId]
+            ?: return emptyList()
 
-            val leftScore =
-                pair.left.battlePoints[round]
-                    ?.get(judgeId)
+        return event.judges.keys.map { rawJudgeId ->
 
-            val rightScore =
-                pair.right.battlePoints[round]
-                    ?.get(judgeId)
+            val judgeId = rawJudgeId.removePrefix("judge_")
 
-            // Судья еще не проголосовал
-            if (leftScore == null || rightScore == null) {
-                return@mapNotNull null
+            val leftScore = left.battlePoints[round.name]?.get(judgeId)
+            val rightScore = right.battlePoints[round.name]?.get(judgeId)
+
+            val isVoted = leftScore != null && rightScore != null
+
+            val winnerId = when {
+                !isVoted -> ""
+                leftScore!! > rightScore!! -> left.userId
+                rightScore > leftScore -> right.userId
+                else -> ""
             }
+
+            println(
+                "JUDGE RESULT: judge=$judgeId, " +
+                        "left=${leftScore}, right=${rightScore}, " +
+                        "isVoted=$isVoted, winner=$winnerId"
+            )
 
             JudgeResult(
                 judgeName = getJudgeName(judgeId),
-                winnerId = if (leftScore > rightScore) {
-                    pair.left.userId
-                } else {
-                    pair.right.userId
-                }
+                winnerId = winnerId,
+                isVoted = isVoted
             )
         }
     }
 
+
     private fun getJudgeName(judgeId: String): String {
-        return judges.value
-            .firstOrNull { it.id == judgeId }
-            ?.nick
-            ?: judgeId
+        val normalizedId = judgeId
+            .removePrefix("judge_")
+            .trim()
+        println("judges - ${judges.value}")
+
+        return judges.value.firstOrNull {
+            it.id.toString().removePrefix("judge_").trim() == normalizedId
+        }?.nick ?: "ID: $normalizedId"
     }
 
 
-    fun setCurrentRound(round: String) {
+    suspend fun setCurrentRound(round: String) {
         val eventId = _currentEventId.value ?: return
 
-        viewModelScope.launch {
-            battleUseCases.setCurrentRound.setCurrentRound(eventId, round)
-        }
+        battleUseCases.setCurrentRound.setCurrentRound(eventId, round)
     }
 
 
@@ -388,7 +384,9 @@ class MainViewModel(
 
     fun addBattleResult(result: BattleResult) {
 
-        val judgeId = _selectedJudge.value?.id ?: return
+        val judgeId = _selectedJudge.value?.id
+            ?.removePrefix("judge_")
+            ?: return
         val eventId = _currentEventId.value ?: return
         val round = _currentRound.value.name
 
@@ -515,254 +513,488 @@ class MainViewModel(
         setCurrentPairIndex(_currentPairIndex.value)
     }
 
-    fun startFirstRound(
-        participants: List<EventParticipants>
-    ) {
-        val round = when {
-            participants.size >= 32 -> Rounds.TOP32
-            participants.size >= 16 -> Rounds.TOP16
-            participants.size >= 8 -> Rounds.TOP8
-            participants.size >= 4 -> Rounds.TOP4
-            else -> Rounds.BIG_FINAL
+    private val initializedBattleEventIds = mutableSetOf<String>()
+
+    fun startFirstRound(participants: List<EventParticipants>) {
+        val eventId = _currentEventId.value ?: return
+
+        if (eventId in initializedBattleEventIds) {
+            println("BATTLE ALREADY INITIALIZED: $eventId")
+            return
         }
 
-        _currentRound.value = round
-        _firstRound.value = round
+        if (participants.size < 2) {
+            println("NOT ENOUGH PARTICIPANTS TO START BATTLE")
+            return
+        }
 
-        setCurrentRound(round.name)
+        viewModelScope.launch {
+            val event = currentEvent.first() ?: return@launch
 
-        val qualified = participants
-            .sortedByDescending {
-                it.selectionPoints.values.sum()
+            if (event.id != eventId) return@launch
+
+            // Определяем первоначальный раунд по количеству участников.
+            val firstRound = when {
+                participants.size >= 32 -> Rounds.TOP32
+                participants.size >= 16 -> Rounds.TOP16
+                participants.size >= 8 -> Rounds.TOP8
+                participants.size >= 4 -> Rounds.TOP4
+                else -> Rounds.BIG_FINAL
             }
-            .take(
-                when (round) {
-                    Rounds.TOP32 -> 32
-                    Rounds.TOP16 -> 16
-                    Rounds.TOP8 -> 8
-                    Rounds.TOP4 -> 4
-                    else -> participants.size
+
+            val qualifiedCount = when (firstRound) {
+                Rounds.TOP32 -> 32
+                Rounds.TOP16 -> 16
+                Rounds.TOP8 -> 8
+                Rounds.TOP4 -> 4
+                else -> participants.size
+            }
+
+            val qualified = participants
+                .sortedByDescending { it.selectionPoints.values.sum() }
+                .take(qualifiedCount)
+
+            val firstPairs = createFirstBattlePairs(qualified)
+
+            if (firstPairs.isEmpty()) {
+                println("FAILED TO CREATE FIRST ROUND PAIRS")
+                return@launch
+            }
+
+            // Читаем сохранённый раунд.
+            val savedRound = if (event.currentRound.isBlank()) {
+                firstRound
+            } else {
+                Rounds.values().firstOrNull {
+                    it.name == event.currentRound
+                } ?: run {
+                    println("UNKNOWN SAVED ROUND: ${event.currentRound}")
+                    return@launch
                 }
+            }
+
+            // Восстанавливаем пары и участников финалов.
+            val restored = restoreBattleState(
+                event = event,
+                firstRound = firstRound,
+                firstPairs = firstPairs,
+                targetRound = savedRound
+            ) ?: run {
+                println("FAILED TO RESTORE BATTLE STATE: $savedRound")
+                return@launch
+            }
+
+            if (restored.pairs.isEmpty()) {
+                println("RESTORED PAIRS ARE EMPTY")
+                return@launch
+            }
+
+            // Обновляем состояние ViewModel.
+            _firstRound.value = firstRound
+            _currentRound.value = restored.round
+            _currentRoundPairs.value = restored.pairs
+
+            _bigFinalParticipants.value = restored.bigFinalParticipants
+            _littleFinalParticipants.value = restored.littleFinalParticipants
+
+            // Восстанавливаем индекс текущей пары.
+            val restoredIndex = event.currentPairIndex.coerceIn(
+                0,
+                (restored.pairs.size - 1).coerceAtLeast(0)
             )
 
-        _currentRoundPairs.value =
-            createFirstBattlePairs(qualified)
+            _currentPairIndex.value = restoredIndex
 
-        _currentPairIndex.value = 0
-        setCurrentPairIndex(0)
+            // Если это совершенно новый турнир — сохраняем первый раунд.
+            if (event.currentRound.isBlank()) {
+                setCurrentRound(firstRound.name)
+                setCurrentPairIndex(0)
+            }
+
+            initializedBattleEventIds.add(eventId)
+
+            println("BATTLE RESTORED SUCCESSFULLY")
+            println("FIRST ROUND = ${firstRound.name}")
+            println("CURRENT ROUND = ${restored.round.name}")
+            println("PAIRS COUNT = ${restored.pairs.size}")
+            println("PAIR INDEX = $restoredIndex")
+            println("BIG FINAL PARTICIPANTS = ${restored.bigFinalParticipants.size}")
+            println("LITTLE FINAL PARTICIPANTS = ${restored.littleFinalParticipants.size}")
+        }
+    }
+
+    private fun restoreBattleState(
+        event: EventModel,
+        firstRound: Rounds,
+        firstPairs: List<BattlePair>,
+        targetRound: Rounds
+    ): RestoredBattleState? {
+
+        var round = firstRound
+        var pairs = firstPairs
+
+        var bigFinalParticipants = emptyList<EventParticipants>()
+        var littleFinalParticipants = emptyList<EventParticipants>()
+
+        while (round != targetRound) {
+
+            val (winners, losers) = calculateRoundResults(
+                event = event,
+                pairs = pairs,
+                round = round
+            )
+
+            when (round) {
+
+                Rounds.SELECTION -> {
+                    return null
+                }
+
+                Rounds.TOP32 -> {
+                    if (winners.size < 2) return null
+
+                    pairs = createBattlePairs(winners)
+                    round = Rounds.TOP16
+                }
+
+                Rounds.TOP16 -> {
+                    if (winners.size < 2) return null
+
+                    pairs = createBattlePairs(winners)
+                    round = Rounds.TOP8
+                }
+
+                Rounds.TOP8 -> {
+                    if (winners.size != 4) return null
+
+                    pairs = createBattlePairs(winners)
+                    round = Rounds.TOP4
+                }
+
+                Rounds.TOP4 -> {
+                    if (winners.size != 2 || losers.size != 2) {
+                        println("INVALID TOP4 RESULTS")
+                        return null
+                    }
+
+                    bigFinalParticipants = winners
+                    littleFinalParticipants = losers
+
+                    pairs = createBattlePairs(losers)
+                    round = Rounds.LITTLE_FINAL
+                }
+
+                Rounds.LITTLE_FINAL -> {
+                    if (bigFinalParticipants.size != 2) {
+                        println("BIG FINAL PARTICIPANTS NOT RESTORED")
+                        return null
+                    }
+
+                    pairs = createBattlePairs(bigFinalParticipants)
+                    round = Rounds.BIG_FINAL
+                }
+
+                Rounds.BIG_FINAL -> {
+                    return null
+                }
+            }
+
+            if (pairs.isEmpty()) return null
+        }
+
+        return RestoredBattleState(
+            round = round,
+            pairs = pairs,
+            bigFinalParticipants = bigFinalParticipants,
+            littleFinalParticipants = littleFinalParticipants
+        )
+    }
+
+    private fun calculateRoundResults(
+        event: EventModel,
+        pairs: List<BattlePair>,
+        round: Rounds
+    ): Pair<List<EventParticipants>, List<EventParticipants>> {
+
+        val judgeIds = event.judges.keys
+            .map { it.removePrefix("judge_") }
+            .toSet()
+
+        val winners = mutableListOf<EventParticipants>()
+        val losers = mutableListOf<EventParticipants>()
+
+        pairs.forEach { pair ->
+
+            val left = event.participants[pair.left.userId]
+                ?: return@forEach
+
+            val right = event.participants[pair.right.userId]
+                ?: return@forEach
+
+            val leftScore = judgeIds.sumOf { judgeId ->
+                left.battlePoints[round.name]?.get(judgeId) ?: 0
+            }
+
+            val rightScore = judgeIds.sumOf { judgeId ->
+                right.battlePoints[round.name]?.get(judgeId) ?: 0
+            }
+
+            if (leftScore >= rightScore) {
+                winners.add(left)
+                losers.add(right)
+            } else {
+                winners.add(right)
+                losers.add(left)
+            }
+        }
+
+        return winners to losers
+    }
+
+    fun getRoundResults(
+        event: EventModel,
+        round: Rounds
+    ): Pair<List<EventParticipants>, List<EventParticipants>> {
+
+        return calculateRoundResults(
+            event = event,
+            pairs = _currentRoundPairs.value,
+            round = round
+        )
     }
 
     fun buildNextRound() {
+        viewModelScope.launch {
+            val event = currentEvent.first() ?: return@launch
+            val currentRound = _currentRound.value
 
-        println("=================================")
-        println("BUILD NEXT ROUND")
+            val (winners, losers) = getRoundResults(
+                event = event,
+                round = currentRound
+            )
 
-        val winners = _battleResults.map { it.winner }
-        val losers = _battleResults.map { it.looser }
+            println("BUILD NEXT ROUND")
+            println("ROUND = $currentRound")
+            println("BATTLE RESULTS COUNT = ${_battleResults.size}")
+            println("WINNERS COUNT = ${winners.size}")
+            println("LOSERS COUNT = ${losers.size}")
 
-        println("ROUND = ${_currentRound.value.name}")
-
-        winners.forEach {
-            println("WINNER = ${it.name}")
-        }
-
-        losers.forEach {
-            println("LOSER = ${it.name}")
-        }
-
-        when (_currentRound.value) {
-
-            // ---------------------------------------------
-            // TOP32 -> TOP16
-            // TOP16 -> TOP8
-            // TOP8 -> TOP4
-            // ---------------------------------------------
-
-            Rounds.TOP32,
-            Rounds.TOP16,
-            Rounds.TOP8 -> {
-
-                val nextRound = when (_currentRound.value) {
-
-                    Rounds.TOP32 -> Rounds.TOP16
-                    Rounds.TOP16 -> Rounds.TOP8
-                    Rounds.TOP8 -> Rounds.TOP4
-
-                    else -> return
-                }
-
-                _currentRound.value = nextRound
-
-                setCurrentRound(nextRound.name)
-
-                _currentRoundPairs.value =
-                    createBattlePairs(winners)
-
-                _currentPairIndex.value = 0
-                setCurrentPairIndex(0)
-
-                _battleResults.clear()
-
-                println("NEXT ROUND = ${nextRound.name}")
-                println("PAIRS = ${_currentRoundPairs.value.size}")
-            }
-
-
-            // ---------------------------------------------
-            // TOP4 -> LITTLE FINAL
-            // ---------------------------------------------
-
-            Rounds.TOP4 -> {
-
-                println("TOP4 COMPLETE")
-
-                if (winners.size != 2 || losers.size != 2) {
-                    println(
-                        "ERROR: TOP4 должен дать 2 победителей и 2 проигравших"
-                    )
-                    return
-                }
-
-                // Победители TOP4 будут играть большой финал
-                _bigFinalParticipants.value = winners
-
-                // Проигравшие TOP4 играют малый финал
-                _littleFinalParticipants.value = losers
-
+            _battleResults.forEachIndexed { index, result ->
                 println(
-                    "BIG FINAL PARTICIPANTS = " +
-                            winners.map { it.name }
-                )
-
-                println(
-                    "LITTLE FINAL PARTICIPANTS = " +
-                            losers.map { it.name }
-                )
-
-                // Сначала запускаем МАЛЫЙ ФИНАЛ
-                _currentRound.value = Rounds.LITTLE_FINAL
-
-                setCurrentRound(
-                    Rounds.LITTLE_FINAL.name
-                )
-
-                _currentRoundPairs.value =
-                    createBattlePairs(losers)
-
-                _currentPairIndex.value = 0
-                setCurrentPairIndex(0)
-
-                _battleResults.clear()
-
-                println(
-                    "START LITTLE FINAL = " +
-                            losers.map { it.name }
+                    "RESULT[$index]: " +
+                            "${result.winner.name} vs ${result.looser.name}"
                 )
             }
 
-
-            // ---------------------------------------------
-            // LITTLE FINAL -> BIG FINAL
-            // ---------------------------------------------
-
-            Rounds.LITTLE_FINAL -> {
-
-                println("LITTLE FINAL COMPLETE")
-
-                if (winners.size != 1 || losers.size != 1) {
-                    println(
-                        "ERROR: LITTLE FINAL должен дать 1 победителя и 1 проигравшего"
-                    )
-                    return
-                }
-
-                println(
-                    "3 PLACE = ${winners.first().name}"
-                )
-
-                println(
-                    "4 PLACE = ${losers.first().name}"
-                )
-
-                // Теперь запускаем большой финал
-                val bigFinalParticipants =
-                    _bigFinalParticipants.value
-
-                if (bigFinalParticipants.size != 2) {
-                    println(
-                        "ERROR: нет двух участников большого финала"
-                    )
-                    return
-                }
-
-                _currentRound.value = Rounds.BIG_FINAL
-
-                setCurrentRound(
-                    Rounds.BIG_FINAL.name
-                )
-
-                _currentRoundPairs.value =
-                    createBattlePairs(
-                        bigFinalParticipants
-                    )
-
-                _currentPairIndex.value = 0
-                setCurrentPairIndex(0)
-
-                _battleResults.clear()
-
-                println(
-                    "START BIG FINAL = " +
-                            bigFinalParticipants.map { it.name }
-                )
+            winners.forEach {
+                println("WINNER = ${it.name}")
             }
 
-
-            // ---------------------------------------------
-            // BIG FINAL -> FINISH
-            // ---------------------------------------------
-
-            Rounds.BIG_FINAL -> {
-
-                println("BIG FINAL COMPLETE")
-
-                if (winners.size != 1 || losers.size != 1) {
-                    println(
-                        "ERROR: BIG FINAL должен дать 1 победителя и 1 проигравшего"
-                    )
-                    return
-                }
-
-                val firstPlace = winners.first()
-                val secondPlace = losers.first()
-
-
-                println(
-                    "1 PLACE = ${firstPlace.name}"
-                )
-
-                println(
-                    "2 PLACE = ${secondPlace.name}"
-                )
-
-
-                _winner.value = firstPlace
-
-                _currentRoundPairs.value = emptyList()
-
-                _battleResults.clear()
-
-                // Теперь можно завершать соревнование
-                finishEvent()
+            losers.forEach {
+                println("LOSER = ${it.name}")
             }
 
-            else -> {
-                println(
-                    "BUILD NEXT ROUND: unsupported round = " +
-                            _currentRound.value
-                )
+            when (currentRound) {
+
+                Rounds.TOP32,
+                Rounds.TOP16,
+                Rounds.TOP8 -> {
+
+                    val nextRound = when (currentRound) {
+                        Rounds.TOP32 -> Rounds.TOP16
+                        Rounds.TOP16 -> Rounds.TOP8
+                        Rounds.TOP8 -> Rounds.TOP4
+                        else -> return@launch
+                    }
+
+                    if (winners.size < 2) {
+                        println("ERROR: Недостаточно победителей для следующего раунда")
+                        return@launch
+                    }
+
+                    val nextPairs = createBattlePairs(winners)
+
+                    if (nextPairs.isEmpty()) {
+                        println("ERROR: Не удалось создать пары следующего раунда")
+                        return@launch
+                    }
+
+                    _currentRoundPairs.value = nextPairs
+
+                    _currentPairIndex.value = 0
+                    setCurrentPairIndex(0)
+
+                    _currentRound.value = nextRound
+                    setCurrentRound(nextRound.name)
+
+                    _battleResults.clear()
+
+                    println("ROUND SUCCESSFULLY STARTED = ${nextRound.name}")
+                }
+
+                Rounds.TOP4 -> {
+
+                    if (winners.size != 2 || losers.size != 2) {
+                        println("ERROR: TOP4 должен дать 2 победителей и 2 проигравших")
+                        return@launch
+                    }
+
+                    _bigFinalParticipants.value = winners
+                    _littleFinalParticipants.value = losers
+
+                    _currentRound.value = Rounds.LITTLE_FINAL
+                    setCurrentRound(Rounds.LITTLE_FINAL.name)
+
+                    _currentRoundPairs.value = createBattlePairs(losers)
+
+                    _currentPairIndex.value = 0
+                    setCurrentPairIndex(0)
+
+                    _battleResults.clear()
+
+                    println("START LITTLE FINAL")
+                }
+
+                Rounds.LITTLE_FINAL -> {
+
+                    if (winners.size != 1 || losers.size != 1) {
+                        println("ERROR: LITTLE FINAL должен дать 1 победителя и 1 проигравшего")
+                        return@launch
+                    }
+
+                    println("3 PLACE = ${winners.first().name}")
+                    println("4 PLACE = ${losers.first().name}")
+
+                    val bigFinalParticipants = _bigFinalParticipants.value
+
+                    if (bigFinalParticipants.size != 2) {
+                        println("ERROR: нет двух участников большого финала")
+                        return@launch
+                    }
+
+                    _currentRound.value = Rounds.BIG_FINAL
+                    setCurrentRound(Rounds.BIG_FINAL.name)
+
+                    _currentRoundPairs.value =
+                        createBattlePairs(bigFinalParticipants)
+
+                    _currentPairIndex.value = 0
+                    setCurrentPairIndex(0)
+
+                    _battleResults.clear()
+
+                    println("START BIG FINAL")
+                }
+
+                Rounds.BIG_FINAL -> {
+
+                    if (winners.size != 1 || losers.size != 1) {
+                        println("ERROR: BIG FINAL должен дать 1 победителя и 1 проигравшего")
+                        return@launch
+                    }
+
+                    val firstPlace = winners.first()
+                    val secondPlace = losers.first()
+
+                    println("1 PLACE = ${firstPlace.name}")
+                    println("2 PLACE = ${secondPlace.name}")
+
+                    _winner.value = firstPlace
+                    _currentRoundPairs.value = emptyList()
+                    _battleResults.clear()
+
+                    finishEvent()
+                }
+
+                Rounds.SELECTION -> {
+                    println("SELECTION is not a battle round")
+                    return@launch
+                }
             }
         }
+    }
+
+    private fun syncBattleState(event: EventModel) {
+        val eventId = _currentEventId.value ?: return
+
+        // Синхронизируем только выбранное событие.
+        if (event.id != eventId) return
+
+        // Первичная инициализация должна завершиться раньше синхронизации.
+        if (eventId !in initializedBattleEventIds) return
+
+        val targetRound = Rounds.values().firstOrNull {
+            it.name == event.currentRound
+        } ?: return
+
+        // Если раунд не изменился, обновляем только индекс пары.
+        if (targetRound == _currentRound.value) {
+            val newIndex = event.currentPairIndex.coerceIn(
+                0,
+                (_currentRoundPairs.value.size - 1).coerceAtLeast(0)
+            )
+
+            _currentPairIndex.value = newIndex
+            return
+        }
+
+        println("========== SPECTATOR BATTLE SYNC ==========")
+        println("OLD ROUND: ${_currentRound.value}")
+        println("NEW ROUND: $targetRound")
+
+        val firstRound = _firstRound.value
+
+        val qualifiedCount = when (firstRound) {
+            Rounds.TOP32 -> 32
+            Rounds.TOP16 -> 16
+            Rounds.TOP8 -> 8
+            Rounds.TOP4 -> 4
+            else -> event.participants.size
+        }
+
+        val qualified = event.participants.values
+            .sortedByDescending {
+                it.selectionPoints.values.sum()
+            }
+            .take(qualifiedCount)
+
+        val firstPairs = createFirstBattlePairs(qualified)
+
+        if (firstPairs.isEmpty()) {
+            println("SYNC ERROR: FIRST PAIRS ARE EMPTY")
+            return
+        }
+
+        val restored = restoreBattleState(
+            event = event,
+            firstRound = firstRound,
+            firstPairs = firstPairs,
+            targetRound = targetRound
+        )
+
+        if (restored == null || restored.pairs.isEmpty()) {
+            println("SYNC ERROR: FAILED TO RESTORE $targetRound")
+            return
+        }
+
+        // Обновляем локальное состояние зрителя.
+        _bigFinalParticipants.value = restored.bigFinalParticipants
+        _littleFinalParticipants.value = restored.littleFinalParticipants
+
+        _currentRoundPairs.value = restored.pairs
+
+        _currentPairIndex.value = event.currentPairIndex.coerceIn(
+            0,
+            (restored.pairs.size - 1).coerceAtLeast(0)
+        )
+
+        _currentRound.value = restored.round
+
+        println("SYNC SUCCESS")
+        println("ROUND: ${restored.round}")
+        println("PAIRS: ${restored.pairs}")
+        println("PAIR INDEX: ${_currentPairIndex.value}")
+        println("===========================================")
     }
 
 
@@ -896,19 +1128,29 @@ class MainViewModel(
 
     fun sendFinishEvent(event: EventModel) {
         viewModelScope.launch {
-            battleUseCases.setBattleProtocol.sendBattleProtocol(
-                event.participants.values.map { it.toEventParticipantsDomain() },
-                event.toEventDomainModel()
-            )
-        }
-    }
+            try {
+                // Создаём протокол Google Sheets
+                val protocolUrl = battleUseCases.setBattleProtocol.sendBattleProtocol(
+                    event.participants.values.map { it.toEventParticipantsDomain() },
+                    event.toEventDomainModel(),
+                    judges.value.map { it.toJudgeDomainModel() }
+                )
 
-    fun finishEvent(event: EventModel) {
-        viewModelScope.launch {
-            battleUseCases.setBattleProtocol.sendBattleProtocol(
-                event.participants.values.map { it.toEventParticipantsDomain() },
-                event.toEventDomainModel()
-            )
+                if (protocolUrl.isNullOrBlank()) {
+                    println("PROTOCOL ERROR: URL is empty")
+                    return@launch
+                }
+
+                eventsUseCases.setProtocolUrl.setProtocol(
+                    eventId = event.id,
+                    protocolUrl = protocolUrl
+                )
+
+                println("PROTOCOL URL SAVED TO FIREBASE")
+
+            } catch (e: Exception) {
+                println("FINISH EVENT ERROR: ${e.message}")
+            }
         }
     }
 
@@ -965,9 +1207,9 @@ class MainViewModel(
                     image = bytes
                 ).onSuccess { _, _ ->
                     println("Avatar uploaded successfully")
-                }.onFail {_, _ ->
+                }.onFail { _, _ ->
                     println("Avatar upload failed")
-                }.onException {_, _ ->
+                }.onException { _, _ ->
                     println("Avatar upload exception")
                 }
             } finally {
@@ -987,6 +1229,13 @@ class MainViewModel(
 
     init {
         loadData()
+        viewModelScope.launch {
+            currentEvent.collect { event ->
+                if (event != null) {
+                    syncBattleState(event)
+                }
+            }
+        }
     }
 
 
@@ -1114,3 +1363,10 @@ class MainViewModel(
         mainDataController.loadData()
     }
 }
+
+private data class RestoredBattleState(
+    val round: Rounds,
+    val pairs: List<BattlePair>,
+    val bigFinalParticipants: List<EventParticipants>,
+    val littleFinalParticipants: List<EventParticipants>
+)

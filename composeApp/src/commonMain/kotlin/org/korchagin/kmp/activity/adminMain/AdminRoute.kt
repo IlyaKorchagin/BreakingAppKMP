@@ -105,7 +105,8 @@ fun AdminRoute(
                     currentDestination = eventsDestination,
                     onDestinationChange = {
                         eventsDestination = it
-                    }
+                    },
+                    isAdmin = true
                 )
             }
 

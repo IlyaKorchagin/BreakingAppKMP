@@ -1,8 +1,9 @@
 package com.korchagin.presentation.models
 
+import androidx.compose.runtime.Immutable
 import com.korchagin.domain_main.models.BboyDomainModel
 
-
+@Immutable
 data class BboyModel(
     val name: String = "",
     val born: String = "",

@@ -11,7 +11,8 @@ import org.korchagin.kmp.activity.events.navigation.EventsDestination
 @Composable
 fun EventsRoute(
     currentDestination: EventsDestination,
-    onDestinationChange: (EventsDestination) -> Unit
+    onDestinationChange: (EventsDestination) -> Unit,
+    isAdmin: Boolean
 ) {
     Box(
         modifier = Modifier.fillMaxSize()
@@ -22,7 +23,8 @@ fun EventsRoute(
                 EventsScreen(
                     onEventClick = {
                         onDestinationChange(EventsDestination.Selection)
-                    }
+                    },
+                    isAdmin = isAdmin
                 )
             }
 
@@ -41,6 +43,9 @@ fun EventsRoute(
                 BattleScreen(
                     onBack = {
                         onDestinationChange(EventsDestination.Selection)
+                    },
+                    onBackToEvents = {
+                        onDestinationChange(EventsDestination.Events)
                     }
                 )
             }

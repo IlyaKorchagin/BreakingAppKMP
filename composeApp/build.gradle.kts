@@ -10,6 +10,14 @@ plugins {
     alias(libs.plugins.googleServices)
 }
 
+composeCompiler {
+    reportsDestination =
+        layout.buildDirectory.dir("compose_compiler")
+
+    metricsDestination =
+        layout.buildDirectory.dir("compose_compiler")
+}
+
 kotlin {
     androidTarget {
         @OptIn(ExperimentalKotlinGradlePluginApi::class)

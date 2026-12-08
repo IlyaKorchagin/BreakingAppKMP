@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.korchagin.presentation.models.PupilModel
-import com.korchagin.presentation.viewModel.MainViewModel
 import org.korchagin.kmp.helper.setPositionColor
 import org.korchagin.kmp.helper.setPositionFontSize
 import org.korchagin.kmp.theme.colors.LocalAppColors
@@ -36,9 +35,8 @@ import org.korchagin.kmp.theme.colors.LocalAppColors
 fun RatingTable(
     selected: String,
     pupilsList: List<PupilModel>,
-    mainViewModel: MainViewModel,
+    onPupilClick: (PupilModel) -> Unit,
     modifier: Modifier = Modifier,
-    onProfileClick: () -> Unit,
     listState: LazyListState,
     valueProvider: (PupilModel, String) -> Int,
     valueTitle: String
@@ -120,8 +118,7 @@ fun RatingTable(
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color.White.copy(alpha = 0.10f))
                         .clickable {
-                            mainViewModel.setClickedPupil(pupil)
-                            onProfileClick()
+                            onPupilClick(pupil)
                         }
                         .padding(horizontal = 10.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically

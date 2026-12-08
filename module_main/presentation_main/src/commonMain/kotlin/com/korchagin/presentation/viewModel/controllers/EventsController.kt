@@ -26,7 +26,6 @@ class EventsController(
 
                 println("EQUALS: ${newList == _events.value}")
                 println("REF: ${newList === _events.value}")
-
                 _events.value = newList
 
                 println("Log: events change - ${_events.value}")

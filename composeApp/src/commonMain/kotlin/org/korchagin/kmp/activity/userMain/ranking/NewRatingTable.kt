@@ -38,7 +38,6 @@ import breakingkmpapp.composeapp.generated.resources.position_down
 import breakingkmpapp.composeapp.generated.resources.position_up
 import coil3.compose.AsyncImage
 import com.korchagin.presentation.models.PupilModel
-import com.korchagin.presentation.viewModel.MainViewModel
 import org.jetbrains.compose.resources.painterResource
 import org.korchagin.kmp.helper.setPositionFontSize
 import org.korchagin.kmp.helper.setPositionStar
@@ -49,9 +48,8 @@ import org.korchagin.kmp.uiElements.ShimmerBrush
 fun NewRatingTable(
     selected: String,
     ratingList: List<PupilModel>,
-    mainViewModel: MainViewModel,
+    onPupilClick: (PupilModel) -> Unit,
     modifier: Modifier = Modifier,
-    onProfileClick: () -> Unit,
     listState: LazyListState,
     valueProvider: (PupilModel, String) -> Int,
     maxValue: Int
@@ -90,8 +88,7 @@ fun NewRatingTable(
                         shape = RoundedCornerShape(18.dp)
                     )
                     .clickable {
-                        mainViewModel.setClickedPupil(pupil)
-                        onProfileClick()
+                        onPupilClick(pupil)
                     }
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,

@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -139,7 +140,7 @@ fun UserScaffold(
             bottomBar = {
                 if (showBottomBar) {
                     NavigationBar(
-                        containerColor = colors.defaultBackground.copy(alpha = 0.35f),
+                        containerColor = colors.defaultBackground.copy(alpha = 0.75f),
                         tonalElevation = 0.dp
                     ) {
                         userDestinations.forEach { destination ->
@@ -152,7 +153,23 @@ fun UserScaffold(
                                         contentDescription = destination.title
                                     )
                                 },
-                                label = { Text(destination.title) }
+                                label = {
+                                    Text(
+                                        text = destination.title,
+                                        color = if (currentDestination == destination) {
+                                            colors.mainGreen
+                                        } else {
+                                            colors.textDefault.copy(alpha = 0.65f)
+                                        }
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = colors.mainGreen,
+                                    selectedTextColor = colors.mainGreen,
+                                    indicatorColor = colors.mainGreen.copy(alpha = 0.15f),
+                                    unselectedIconColor = colors.textDefault.copy(alpha = 0.65f),
+                                    unselectedTextColor = colors.textDefault.copy(alpha = 0.65f)
+                                )
                             )
                         }
                     }

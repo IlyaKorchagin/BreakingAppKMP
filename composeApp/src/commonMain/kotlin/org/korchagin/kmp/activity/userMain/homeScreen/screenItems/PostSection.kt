@@ -48,12 +48,11 @@ import com.korchagin.presentation.viewModel.MainViewModel
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
-import org.korchagin.kmp.activity.battle.ProgressSlider
+import org.korchagin.kmp.activity.battle.components.ProgressSlider
 import org.korchagin.kmp.helper.setElementColor
 import org.korchagin.kmp.helper.setElementTitle
 import org.korchagin.kmp.theme.colors.LocalAppColors
 import org.korchagin.kmp.uiElements.CustomProgressBar
-import org.korchagin.kmp.uiElements.ShimmerBrush
 import team.platforma.infoteam.theme.typography.FontWeights
 import team.platforma.infoteam.theme.typography.Typography
 
@@ -75,7 +74,10 @@ fun PostSection(
         modifier = modifier
             .fillMaxSize()
     ) {
-        itemsIndexed(posts) { index, value ->
+        itemsIndexed(
+            items = posts,
+            key = { _, item -> item.title }
+        ) { index, value ->
             var showShimmer by remember(value.title) {
                 mutableStateOf(true)
             }
@@ -211,10 +213,10 @@ fun PostSection(
                     } else {
                         if (!footWork) {
                             Spacer(modifier = Modifier.height(5.dp))
-                            ProgressSlider(  progress.toInt(), {
-                                progress = it.toFloat()
-                                pupil.setProgress(value.title, progress.toInt())
-                                mainViewModel.updateClickedPupil(pupil)
+                            ProgressSlider(progress.toInt(), { newProgress ->
+                                progress = newProgress.toFloat()
+                                mainViewModel.updateClickedPupil(
+                                    pupil.setProgress(value.title, newProgress))
                             }, "")
                         }
                         Spacer(modifier = Modifier.height(5.dp))
@@ -230,10 +232,8 @@ fun PostSection(
                                 )
                                     .copy(color = Color.Black)
                             )
-                            ProgressSlider(record, {
-                                record = it
-                                pupil.setRecord(value.title, record)
-                                mainViewModel.updateClickedPupil(pupil)
+                            ProgressSlider(record, { newRecord ->
+                                mainViewModel.updateClickedPupil(pupil.setRecord(value.title, newRecord))
                             }, "")
                         }
                     }

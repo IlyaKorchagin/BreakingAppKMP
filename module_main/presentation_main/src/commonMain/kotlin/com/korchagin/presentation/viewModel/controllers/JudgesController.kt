@@ -17,8 +17,19 @@ class JudgesController(
 
     fun loadJudges() {
         scope.launch {
-            judgeUseCases.getJudges.getJudges().collect { judgesList ->
-                _judges.value = judgesList.map { it.toJudgeModel() }
+            println("JUDGES: loadJudges started")
+
+            try {
+                judgeUseCases.getJudges.getJudges().collect { judgesList ->
+                    println("JUDGES: received ${judgesList.size} judges")
+
+                    _judges.value = judgesList.map { it.toJudgeModel() }
+
+                    println("JUDGES: StateFlow updated: ${_judges.value}")
+                }
+            } catch (e: Exception) {
+                println("JUDGES ERROR: ${e.message}")
+                e.printStackTrace()
             }
         }
     }

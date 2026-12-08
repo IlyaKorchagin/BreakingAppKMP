@@ -1,27 +1,85 @@
 package com.korchagin.presentation.models
 
+import androidx.compose.runtime.Immutable
 import com.korchagin.domain_main.models.PupilDomainModel
-import com.korchagin.presentation.constants.*
+import com.korchagin.presentation.constants.AIRBABY
+import com.korchagin.presentation.constants.AIRFLARE
+import com.korchagin.presentation.constants.ANGLE
+import com.korchagin.presentation.constants.BABY
+import com.korchagin.presentation.constants.BACKSPIN
+import com.korchagin.presentation.constants.BRIDGE
+import com.korchagin.presentation.constants.BUTTERFLY
+import com.korchagin.presentation.constants.CHAIR
+import com.korchagin.presentation.constants.CRICKET
+import com.korchagin.presentation.constants.DOUBLE
+import com.korchagin.presentation.constants.ELBOW
+import com.korchagin.presentation.constants.ELBOW_AIRFLARE
+import com.korchagin.presentation.constants.FINGERS
+import com.korchagin.presentation.constants.FLARE
+import com.korchagin.presentation.constants.FOLD
+import com.korchagin.presentation.constants.FOUR_STEPS
+import com.korchagin.presentation.constants.GRABMILL
+import com.korchagin.presentation.constants.HALO
+import com.korchagin.presentation.constants.HANDSTAND
+import com.korchagin.presentation.constants.HAND_JUMP
+import com.korchagin.presentation.constants.HAND_TOUCH_LEGS
+import com.korchagin.presentation.constants.HAND_WALK
+import com.korchagin.presentation.constants.HEAD
+import com.korchagin.presentation.constants.HEADSPIN
+import com.korchagin.presentation.constants.HEAD_HOLLOWBACK
+import com.korchagin.presentation.constants.HOLLOWBACK
+import com.korchagin.presentation.constants.HORIZONT
+import com.korchagin.presentation.constants.INVERT
+import com.korchagin.presentation.constants.JACKHAMMER
+import com.korchagin.presentation.constants.MUCHMILL
+import com.korchagin.presentation.constants.NINETYNINE
+import com.korchagin.presentation.constants.ONE_HAND
+import com.korchagin.presentation.constants.PRESS_TO_HANDSTAND
+import com.korchagin.presentation.constants.PUSHUPS
+import com.korchagin.presentation.constants.RATING
+import com.korchagin.presentation.constants.RUSSIAN_STEPS
+import com.korchagin.presentation.constants.SHOULDER
+import com.korchagin.presentation.constants.SHOULDERS
+import com.korchagin.presentation.constants.SITUPS
+import com.korchagin.presentation.constants.SIX_STEPS
+import com.korchagin.presentation.constants.SIX_TO_COFFEE_STEPS
+import com.korchagin.presentation.constants.SIX_TO_PRETZEL
+import com.korchagin.presentation.constants.SIX_TO_RUSSIAN_STEPS
+import com.korchagin.presentation.constants.SIX_TO_THREE_STEPS
+import com.korchagin.presentation.constants.SUPERMAN
+import com.korchagin.presentation.constants.SWIPES
+import com.korchagin.presentation.constants.THREE_ONE_LEG_STEPS
+import com.korchagin.presentation.constants.THREE_STEPS
+import com.korchagin.presentation.constants.TOMBSTONE
+import com.korchagin.presentation.constants.TURTLE
+import com.korchagin.presentation.constants.TURTLEMOVE
+import com.korchagin.presentation.constants.TURTLE_TO_HANDSTAND
+import com.korchagin.presentation.constants.TWINE
+import com.korchagin.presentation.constants.UFO
+import com.korchagin.presentation.constants.WEB
+import com.korchagin.presentation.constants.WINDMILL
+import com.korchagin.presentation.constants.WINDMILL_TO_HANDSTAND
+import com.korchagin.presentation.constants.WOLF
 
-
+@Immutable
 data class PupilModel(
 
     //---------> Personal information ---------->
-    var id: String,
-    var name: String,
-    var nick: String,
-    var email: String,
-    var avatar: String,
-    var authUid: String,
-    var born: String,
+    val id: String,
+    val name: String,
+    val nick: String,
+    val email: String,
+    val avatar: String,
+    val authUid: String,
+    val born: String,
     val breakingStart: String,
-    var country: String,
+    val country: String,
     val coach: String,
-    var city: String,
-    var video: String,
-    var videoRutube: String,
-    var role: String,
-    var status: Int,
+    val city: String,
+    val video: String,
+    val videoRutube: String,
+    val role: String,
+    val status: Int,
     /*
         0 - не указан;
         1 - дети до 7 лет;
@@ -32,7 +90,7 @@ data class PupilModel(
         6 - преподаватель
     */
 
-    var subscription: Int,
+    val subscription: Int,
     /* ? = 0,
         5 - 1 месяц;
         2 - 3 месяца;
@@ -41,9 +99,9 @@ data class PupilModel(
         10 - без ограничений
     */
 
-    var subscriptionDay: Int,
-    var subscriptionMonth: Int,
-    var subscriptionYear: Int,
+    val subscriptionDay: Int,
+    val subscriptionMonth: Int,
+    val subscriptionYear: Int,
 
     val currentTask: String,
     val currentTaskProgress: Int,
@@ -55,129 +113,129 @@ data class PupilModel(
 
     //---------> Rating ---------->
 
-    var rating: Double,
-    var freezeRating: Double,
-    var powermoveRating: Double,
-    var ofpRating: Double,
-    var strechingRating: Double,
-    var battleRating: Double,
-    var battleCurPosition: Int,
-    var battleNewPosition: Int,
-    var newPosition: Int,
-    var currentPosition: Int,
+    val rating: Double,
+    val freezeRating: Double,
+    val powermoveRating: Double,
+    val ofpRating: Double,
+    val strechingRating: Double,
+    val battleRating: Double,
+    val battleCurPosition: Int,
+    val battleNewPosition: Int,
+    val newPosition: Int,
+    val currentPosition: Int,
 
     //<--------- Rating <----------
 
     //---------> FREZZE ---------->
 
-    var airBabyfrezze: Int,
-    var airBabyfrezzeRecord: Int,
-    var babyfrezze: Int,
-    var chairfrezze: Int,
-    var elbowfrezze: Int,
-    var headfrezze: Int,
-    var headhollowbackfrezze: Int,
-    var hollowbackfrezze: Int,
-    var invertfrezze: Int,
-    var invertfrezzeRecord: Int,
-    var onehandfrezze: Int,
-    var onehandfrezzeRecord: Int,
-    var shoulderfrezze: Int,
-    var turtlefrezze: Int,
+    val airBabyfrezze: Int,
+    val airBabyfrezzeRecord: Int,
+    val babyfrezze: Int,
+    val chairfrezze: Int,
+    val elbowfrezze: Int,
+    val headfrezze: Int,
+    val headhollowbackfrezze: Int,
+    val hollowbackfrezze: Int,
+    val invertfrezze: Int,
+    val invertfrezzeRecord: Int,
+    val onehandfrezze: Int,
+    val onehandfrezzeRecord: Int,
+    val shoulderfrezze: Int,
+    val turtlefrezze: Int,
 
     //<--------- FREZZE <----------
 
     //-------> POWER MOVE ------------->
 
-    var airflare: Int,
-    var airflareRecord: Int,
-    var backspin: Int,
-    var backspinRecord: Int,
-    var cricket: Int,
-    var cricketRecord: Int,
-    var double: Int,
-    var doubleRecord: Int,
-    var elbowairflare: Int,
-    var elbowairflareRecord: Int,
-    var flare: Int,
-    var flareRecord: Int,
-    var grabmill: Int,
-    var grabmillRecord: Int,
-    var jackhammer: Int,
-    var jackhammerRecord: Int,
-    var halo: Int,
-    var haloRecord: Int,
-    var headspin: Int,
-    var headspinRecord: Int,
-    var munchmill: Int,
-    var munchmillRecord: Int,
-    var ninetyNine: Int,
-    var ninetyNineRecord: Int,
-    var superman: Int,
-    var supermanRecord: Int,
-    var swipes: Int,
-    var tombstone: Int,
-    var tombstoneRecord: Int,
-    var turtle: Int,
-    var ufo: Int,
-    var ufoRecord: Int,
-    var web: Int,
-    var webRecord: Int,
-    var windmill: Int,
-    var windmillRecord: Int,
-    var windmillToHandstand: Int,
-    var windmillToHandstandRecord: Int,
-    var wolf: Int,
-    var wolfRecord: Int,
+    val airflare: Int,
+    val airflareRecord: Int,
+    val backspin: Int,
+    val backspinRecord: Int,
+    val cricket: Int,
+    val cricketRecord: Int,
+    val double: Int,
+    val doubleRecord: Int,
+    val elbowairflare: Int,
+    val elbowairflareRecord: Int,
+    val flare: Int,
+    val flareRecord: Int,
+    val grabmill: Int,
+    val grabmillRecord: Int,
+    val jackhammer: Int,
+    val jackhammerRecord: Int,
+    val halo: Int,
+    val haloRecord: Int,
+    val headspin: Int,
+    val headspinRecord: Int,
+    val munchmill: Int,
+    val munchmillRecord: Int,
+    val ninetyNine: Int,
+    val ninetyNineRecord: Int,
+    val superman: Int,
+    val supermanRecord: Int,
+    val swipes: Int,
+    val tombstone: Int,
+    val tombstoneRecord: Int,
+    val turtle: Int,
+    val ufo: Int,
+    val ufoRecord: Int,
+    val web: Int,
+    val webRecord: Int,
+    val windmill: Int,
+    val windmillRecord: Int,
+    val windmillToHandstand: Int,
+    val windmillToHandstandRecord: Int,
+    val wolf: Int,
+    val wolfRecord: Int,
 
 
     //<-------- POWER MOVE <-------------
 
     //-----------> OFP ------------->
 
-    var angle: Int,
-    var bridge: Int,
-    var finger: Int,
-    var handstand: Int,
-    var handstandRecord: Int,
-    var handJump: Int,
-    var handJumpRecord: Int,
-    var handTouchLegs: Int,
-    var handTouchLegsRecord: Int,
-    var handWalk: Int,
-    var handWalkRecord: Int,
-    var horizont: Int,
-    var horizontRecord: Int,
-    var pushUps: Int,
-    var pushUpsRecord: Int,
-    var sitUps: Int,
-    var pressUpHandstand: Int,
-    var pressUpHandstandRecord: Int,
-    var turtleToHandstand: Int,
+    val angle: Int,
+    val bridge: Int,
+    val finger: Int,
+    val handstand: Int,
+    val handstandRecord: Int,
+    val handJump: Int,
+    val handJumpRecord: Int,
+    val handTouchLegs: Int,
+    val handTouchLegsRecord: Int,
+    val handWalk: Int,
+    val handWalkRecord: Int,
+    val horizont: Int,
+    val horizontRecord: Int,
+    val pushUps: Int,
+    val pushUpsRecord: Int,
+    val sitUps: Int,
+    val pressUpHandstand: Int,
+    val pressUpHandstandRecord: Int,
+    val turtleToHandstand: Int,
 
     //<----------- OFP <-------------
 
     //--------> stretching ------------>
 
-    var butterfly: Int,
-    var fold: Int,
-    var shoulders: Int,
-    var twine: Int,
+    val butterfly: Int,
+    val fold: Int,
+    val shoulders: Int,
+    val twine: Int,
 
     //<-------- stretching <-------------
 
     //--------> records ------------>
 
-    var recordSixSteps: Int,
-    var recordFourSteps: Int,
-    var recordThreeSteps: Int,
-    var recordRussianSteps: Int,
-    var recordSixToThreeSteps: Int,
-    var recordSixToPretzel: Int,
-    var recordSixToRussianSteps: Int,
-    var recordThreeOneLegSteps: Int,
-    var recordSixToCoffeeSteps: Int,
-    var recordTurtleToHandstand: Int
+    val recordSixSteps: Int,
+    val recordFourSteps: Int,
+    val recordThreeSteps: Int,
+    val recordRussianSteps: Int,
+    val recordSixToThreeSteps: Int,
+    val recordSixToPretzel: Int,
+    val recordSixToRussianSteps: Int,
+    val recordThreeOneLegSteps: Int,
+    val recordSixToCoffeeSteps: Int,
+    val recordTurtleToHandstand: Int
 
     //<-------- records <-------------
 )
@@ -446,7 +504,7 @@ fun PupilModel.toPupilDomainModel() = PupilDomainModel(
 fun PupilModel.getProgress(elementTitle: String): Float {
     return when (elementTitle) {
         RATING -> rating.toFloat()
-        AIRBABY -> airBabyfrezzeRecord.toFloat()
+        AIRBABY -> airBabyfrezze.toFloat()
         BABY -> babyfrezze.toFloat()
         SHOULDER -> shoulderfrezze.toFloat()
         TURTLE -> turtlefrezze.toFloat()
@@ -504,13 +562,13 @@ fun PupilModel.getProgress(elementTitle: String): Float {
 
 fun PupilModel.getRecord(elementTitle: String): Int {
     return when (elementTitle) {
-       /* BABY -> babyfrezze.toFloat()
-        SHOULDER -> shoulderfrezze.toFloat()
-        TURTLE -> turtlefrezze.toFloat()
-        HEAD -> headfrezze.toFloat()
-        CHAIR -> chairfrezze.toFloat()
-        ELBOW -> elbowfrezze.toFloat()
-        HEAD_HOLLOWBACK -> headhollowbackfrezze.toFloat()*/
+        /* BABY -> babyfrezze.toFloat()
+         SHOULDER -> shoulderfrezze.toFloat()
+         TURTLE -> turtlefrezze.toFloat()
+         HEAD -> headfrezze.toFloat()
+         CHAIR -> chairfrezze.toFloat()
+         ELBOW -> elbowfrezze.toFloat()
+         HEAD_HOLLOWBACK -> headhollowbackfrezze.toFloat()*/
         AIRBABY -> airBabyfrezzeRecord
         DOUBLE -> doubleRecord
         GRABMILL -> grabmillRecord
@@ -519,10 +577,10 @@ fun PupilModel.getRecord(elementTitle: String): Int {
         WINDMILL_TO_HANDSTAND -> windmillToHandstandRecord
         ONE_HAND -> onehandfrezzeRecord
         INVERT -> invertfrezzeRecord
-  //      HOLLOWBACK -> hollowbackfrezze.toFloat()
+        //      HOLLOWBACK -> hollowbackfrezze.toFloat()
 
         BACKSPIN -> backspinRecord
- //       TURTLEMOVE -> turtle.toFloat()
+        //       TURTLEMOVE -> turtle.toFloat()
         HEADSPIN -> headspinRecord
         WINDMILL -> windmillRecord
         MUCHMILL -> munchmillRecord
@@ -536,13 +594,13 @@ fun PupilModel.getRecord(elementTitle: String): Int {
         UFO -> ufoRecord
         ELBOW_AIRFLARE -> elbowairflareRecord
         JACKHAMMER -> jackhammerRecord
- //       SWIPES -> swipes.toFloat()
+        //       SWIPES -> swipes.toFloat()
 
- //       ANGLE -> angle.toFloat()
- //       BRIDGE -> bridge.toFloat()
- //       FINGERS -> finger.toFloat()
+        //       ANGLE -> angle.toFloat()
+        //       BRIDGE -> bridge.toFloat()
+        //       FINGERS -> finger.toFloat()
         PUSHUPS -> pushUpsRecord
- //       SITUPS -> sitUps.toFloat()
+        //       SITUPS -> sitUps.toFloat()
         HANDSTAND -> handstandRecord
         HAND_WALK -> handWalkRecord
         HAND_JUMP -> handJumpRecord
@@ -562,130 +620,120 @@ fun PupilModel.getRecord(elementTitle: String): Int {
         SIX_TO_COFFEE_STEPS -> recordSixToCoffeeSteps
         TURTLE_TO_HANDSTAND -> recordTurtleToHandstand
 
- /*       TWINE -> twine.toFloat()
-        BUTTERFLY -> butterfly.toFloat()
-        FOLD -> fold.toFloat()
-        SHOULDERS -> shoulders.toFloat()*/
+        /*       TWINE -> twine.toFloat()
+               BUTTERFLY -> butterfly.toFloat()
+               FOLD -> fold.toFloat()
+               SHOULDERS -> shoulders.toFloat()*/
         else -> 0
     }
 }
 
+fun PupilModel.setProgress(
+    elementTitle: String,
+    progress: Int
+): PupilModel = when (elementTitle) {
+    AIRBABY -> copy(airBabyfrezze = progress)
+    BABY -> copy(babyfrezze = progress)
+    SHOULDER -> copy(shoulderfrezze = progress)
+    TURTLE -> copy(turtlefrezze = progress)
+    HEAD -> copy(headfrezze = progress)
+    CHAIR -> copy(chairfrezze = progress)
+    ELBOW -> copy(elbowfrezze = progress)
+    HEAD_HOLLOWBACK -> copy(headhollowbackfrezze = progress)
+    ONE_HAND -> copy(onehandfrezze = progress)
+    INVERT -> copy(invertfrezze = progress)
+    HOLLOWBACK -> copy(hollowbackfrezze = progress)
 
-fun PupilModel.setProgress(elementTitle: String, progress: Int) {
-    when (elementTitle) {
-        AIRBABY -> airBabyfrezze = progress
-        BABY -> babyfrezze = progress
-        SHOULDER -> shoulderfrezze = progress
-        TURTLE -> turtlefrezze = progress
-        HEAD -> headfrezze = progress
-        CHAIR -> chairfrezze = progress
-        ELBOW -> elbowfrezze = progress
-        HEAD_HOLLOWBACK -> headhollowbackfrezze = progress
-        ONE_HAND -> onehandfrezze = progress
-        INVERT -> invertfrezze = progress
-        HOLLOWBACK -> hollowbackfrezze = progress
+    BACKSPIN -> copy(backspin = progress)
+    TURTLEMOVE -> copy(turtle = progress)
+    HEADSPIN -> copy(headspin = progress)
+    WINDMILL -> copy(windmill = progress)
+    MUCHMILL -> copy(munchmill = progress)
+    HALO -> copy(halo = progress)
+    FLARE -> copy(flare = progress)
+    WOLF -> copy(wolf = progress)
+    WEB -> copy(web = progress)
+    CRICKET -> copy(cricket = progress)
+    AIRFLARE -> copy(airflare = progress)
+    NINETYNINE -> copy(ninetyNine = progress)
+    UFO -> copy(ufo = progress)
+    ELBOW_AIRFLARE -> copy(elbowairflare = progress)
+    JACKHAMMER -> copy(jackhammer = progress)
+    SWIPES -> copy(swipes = progress)
+    DOUBLE -> copy(double = progress)
+    GRABMILL -> copy(grabmill = progress)
+    SUPERMAN -> copy(superman = progress)
+    TOMBSTONE -> copy(tombstone = progress)
+    WINDMILL_TO_HANDSTAND -> copy(windmillToHandstand = progress)
 
-        BACKSPIN -> backspin = progress
-        TURTLEMOVE -> turtle = progress
-        HEADSPIN -> headspin = progress
-        WINDMILL -> windmill = progress
-        MUCHMILL -> munchmill = progress
-        HALO -> halo = progress
-        FLARE -> flare = progress
-        WOLF -> wolf = progress
-        WEB -> web = progress
-        CRICKET -> cricket = progress
-        AIRFLARE -> airflare = progress
-        NINETYNINE -> ninetyNine = progress
-        UFO -> ufo = progress
-        ELBOW_AIRFLARE -> elbowairflare = progress
-        JACKHAMMER -> jackhammer = progress
-        SWIPES -> swipes = progress
-        DOUBLE -> double = progress
-        GRABMILL -> grabmill = progress
-        SUPERMAN -> superman = progress
-        TOMBSTONE -> tombstone = progress
-        WINDMILL_TO_HANDSTAND -> windmillToHandstand = progress
+    ANGLE -> copy(angle = progress)
+    BRIDGE -> copy(bridge = progress)
+    FINGERS -> copy(finger = progress)
+    PUSHUPS -> copy(pushUps = progress)
+    SITUPS -> copy(sitUps = progress)
+    HANDSTAND -> copy(handstand = progress)
+    HAND_WALK -> copy(handWalk = progress)
+    HAND_JUMP -> copy(handJump = progress)
+    HAND_TOUCH_LEGS -> copy(handTouchLegs = progress)
+    HORIZONT -> copy(horizont = progress)
+    PRESS_TO_HANDSTAND -> copy(pressUpHandstand = progress)
+    TURTLE_TO_HANDSTAND -> copy(turtleToHandstand = progress)
 
-        ANGLE -> angle = progress
-        BRIDGE -> bridge = progress
-        FINGERS -> finger = progress
-        PUSHUPS -> pushUps = progress
-        SITUPS -> sitUps = progress
-        HANDSTAND -> handstand = progress
-        HAND_WALK -> handWalk = progress
-        HAND_JUMP -> handJump = progress
-        HAND_TOUCH_LEGS -> handTouchLegs = progress
-        HORIZONT -> horizont = progress
-        PRESS_TO_HANDSTAND -> pressUpHandstand = progress
-        TURTLE_TO_HANDSTAND -> turtleToHandstand = progress
+    TWINE -> copy(twine = progress)
+    BUTTERFLY -> copy(butterfly = progress)
+    FOLD -> copy(fold = progress)
+    SHOULDERS -> copy(shoulders = progress)
 
-        TWINE -> twine = progress
-        BUTTERFLY -> butterfly = progress
-        FOLD -> fold = progress
-        SHOULDERS -> shoulders = progress
-
-        else -> 0.0f
-    }
+    else -> this
 }
 
-fun PupilModel.setRecord(elementTitle: String, recordCount: Int) {
-    when (elementTitle) {
-        AIRBABY -> airBabyfrezzeRecord = recordCount
-      /*  BABY -> babyfrezze = recordCount
-        SHOULDER -> shoulderfrezze = recordCount
-        TURTLE -> turtlefrezze = recordCount
-        HEAD -> headfrezze = recordCount
-        CHAIR -> chairfrezze = recordCount
-        ELBOW -> elbowfrezze = recordCount
-        HEAD_HOLLOWBACK -> headhollowbackfrezze = recordCount*/
-        ONE_HAND -> onehandfrezzeRecord = recordCount
-        INVERT -> invertfrezzeRecord = recordCount
- //       HOLLOWBACK -> hollowbackfrezze = recordCount
+fun PupilModel.setRecord(
+    elementTitle: String,
+    recordCount: Int
+): PupilModel = when (elementTitle) {
+    AIRBABY -> copy(airBabyfrezzeRecord = recordCount)
+    ONE_HAND -> copy(onehandfrezzeRecord = recordCount)
+    INVERT -> copy(invertfrezzeRecord = recordCount)
 
-        BACKSPIN -> backspinRecord = recordCount
- //       TURTLEMOVE -> turtle = recordCount
-        HEADSPIN -> headspinRecord = recordCount
-        WINDMILL -> windmillRecord = recordCount
-        MUCHMILL -> munchmillRecord = recordCount
-        HALO -> haloRecord = recordCount
-        FLARE -> flareRecord = recordCount
-        WOLF -> wolfRecord = recordCount
-        WEB -> webRecord = recordCount
-        CRICKET -> cricketRecord = recordCount
-        AIRFLARE -> airflareRecord = recordCount
-        NINETYNINE -> ninetyNineRecord = recordCount
-        UFO -> ufoRecord = recordCount
-        ELBOW_AIRFLARE -> elbowairflareRecord = recordCount
-        JACKHAMMER -> jackhammerRecord = recordCount
-        DOUBLE -> doubleRecord = recordCount
-        GRABMILL -> grabmillRecord = recordCount
-        SUPERMAN -> supermanRecord = recordCount
-        TOMBSTONE -> tombstoneRecord = recordCount
-        WINDMILL_TO_HANDSTAND -> windmillToHandstandRecord = recordCount
- //       SWIPES -> swipes = recordCount
+    BACKSPIN -> copy(backspinRecord = recordCount)
+    HEADSPIN -> copy(headspinRecord = recordCount)
+    WINDMILL -> copy(windmillRecord = recordCount)
+    MUCHMILL -> copy(munchmillRecord = recordCount)
+    HALO -> copy(haloRecord = recordCount)
+    FLARE -> copy(flareRecord = recordCount)
+    WOLF -> copy(wolfRecord = recordCount)
+    WEB -> copy(webRecord = recordCount)
+    CRICKET -> copy(cricketRecord = recordCount)
+    AIRFLARE -> copy(airflareRecord = recordCount)
+    NINETYNINE -> copy(ninetyNineRecord = recordCount)
+    UFO -> copy(ufoRecord = recordCount)
+    ELBOW_AIRFLARE -> copy(elbowairflareRecord = recordCount)
+    JACKHAMMER -> copy(jackhammerRecord = recordCount)
+    DOUBLE -> copy(doubleRecord = recordCount)
+    GRABMILL -> copy(grabmillRecord = recordCount)
+    SUPERMAN -> copy(supermanRecord = recordCount)
+    TOMBSTONE -> copy(tombstoneRecord = recordCount)
+    WINDMILL_TO_HANDSTAND -> copy(windmillToHandstandRecord = recordCount)
 
-  /*      ANGLE -> angle = recordCount
-        BRIDGE -> bridge = recordCount
-        FINGERS -> finger = recordCount*/
-        PUSHUPS -> pushUpsRecord = recordCount
- //       SITUPS -> sitUps = recordCount
-        HANDSTAND -> handstandRecord = recordCount
-        HAND_WALK -> handWalkRecord = recordCount
-        HAND_JUMP -> handJumpRecord = recordCount
-        HAND_TOUCH_LEGS -> handTouchLegsRecord = recordCount
-        HORIZONT -> horizontRecord = recordCount
-        PRESS_TO_HANDSTAND -> pressUpHandstandRecord = recordCount
+    PUSHUPS -> copy(pushUpsRecord = recordCount)
+    HANDSTAND -> copy(handstandRecord = recordCount)
+    HAND_WALK -> copy(handWalkRecord = recordCount)
+    HAND_JUMP -> copy(handJumpRecord = recordCount)
+    HAND_TOUCH_LEGS -> copy(handTouchLegsRecord = recordCount)
+    HORIZONT -> copy(horizontRecord = recordCount)
+    PRESS_TO_HANDSTAND -> copy(pressUpHandstandRecord = recordCount)
 
-        SIX_STEPS -> recordSixSteps = recordCount
-        FOUR_STEPS -> recordFourSteps  = recordCount
-        THREE_STEPS -> recordThreeSteps  = recordCount
-        RUSSIAN_STEPS -> recordRussianSteps  = recordCount
-        SIX_TO_THREE_STEPS -> recordSixToThreeSteps  = recordCount
-        SIX_TO_PRETZEL -> recordSixToPretzel  = recordCount
-        SIX_TO_RUSSIAN_STEPS -> recordSixToRussianSteps  = recordCount
-        THREE_ONE_LEG_STEPS -> recordThreeOneLegSteps  = recordCount
-        SIX_TO_COFFEE_STEPS -> recordSixToCoffeeSteps  = recordCount
-        TURTLE_TO_HANDSTAND -> recordTurtleToHandstand  = recordCount
-    }
+    SIX_STEPS -> copy(recordSixSteps = recordCount)
+    FOUR_STEPS -> copy(recordFourSteps = recordCount)
+    THREE_STEPS -> copy(recordThreeSteps = recordCount)
+    RUSSIAN_STEPS -> copy(recordRussianSteps = recordCount)
+    SIX_TO_THREE_STEPS -> copy(recordSixToThreeSteps = recordCount)
+    SIX_TO_PRETZEL -> copy(recordSixToPretzel = recordCount)
+    SIX_TO_RUSSIAN_STEPS -> copy(recordSixToRussianSteps = recordCount)
+    THREE_ONE_LEG_STEPS -> copy(recordThreeOneLegSteps = recordCount)
+    SIX_TO_COFFEE_STEPS -> copy(recordSixToCoffeeSteps = recordCount)
+    TURTLE_TO_HANDSTAND -> copy(recordTurtleToHandstand = recordCount)
+
+    else -> this
+
 }
