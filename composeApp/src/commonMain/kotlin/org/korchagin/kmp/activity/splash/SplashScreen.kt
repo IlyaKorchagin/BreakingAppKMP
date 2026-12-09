@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.korchagin.kmp.GifImage
+import kotlin.time.Duration.Companion.milliseconds
 
 
 @OptIn(KoinExperimentalAPI::class)
@@ -47,20 +48,20 @@ fun SplashScreen(
     var visible by remember { mutableStateOf(true) }
     var removed by remember { mutableStateOf(false) }
 
-    val gifNames = listOf("break_splash1")
+    val gifNames = listOf("break_splash1", "break_splash2", "break_splash3", "break_splash4", "break_splash5")
     val randomGifName = remember { gifNames.random() }
 
     LaunchedEffect(gifLoaded) {
         if (!gifLoaded) return@LaunchedEffect
 
         // GIF успешно загружена — начинаем отсчёт
-        delay(3000)
+        delay(3000.milliseconds)
 
         // Плавно скрываем GIF
         visible = false
 
         // Ждём окончания fadeOut
-        delay(500)
+        delay(500.milliseconds)
         removed = true
 
         // Переходим на нужный экран
