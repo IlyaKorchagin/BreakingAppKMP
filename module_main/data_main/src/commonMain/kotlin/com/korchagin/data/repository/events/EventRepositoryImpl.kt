@@ -155,7 +155,7 @@ class EventRepositoryImpl(
 
         val snapshot = eventRef.valueEvents.first()
 
-        if (snapshot.value != null) {
+        if (snapshot.children.any()) {
             println("⚠ Пользователь уже зарегистрирован")
             return false
         }

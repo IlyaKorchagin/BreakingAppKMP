@@ -64,7 +64,8 @@ private object AppColorsDefined {
     }
 
     object DarkTheme {
-        val textDefault = Color(0xFFFFFFFF)
+       // val textDefault = Color(0xFFFFFFFF)
+       val textDefault = Color(0xFF000000)
         val textDisabled = Color(0xFF50555C)
 
         val teal200 = Color(0xFF03DAC5)
@@ -101,7 +102,8 @@ private object AppColorsDefined {
         val textGrey = Color(0xFFBCBCBF)
         val iconGrey = Color(0xFFBCBCBF)
 
-        val defaultBackground = Color(0xFF222224)
+       // val defaultBackground = Color(0xFF222224)
+       val defaultBackground = Color(0xFFFFFFFF)
         val defaultDividerColor = Color(0xFFFFFFFF)
 
         val dislikeColor = Color(0xFFFF6363)

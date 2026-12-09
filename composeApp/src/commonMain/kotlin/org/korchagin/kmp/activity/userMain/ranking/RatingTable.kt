@@ -27,9 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.korchagin.presentation.models.PupilModel
-import org.korchagin.kmp.helper.setPositionColor
 import org.korchagin.kmp.helper.setPositionFontSize
 import org.korchagin.kmp.theme.colors.LocalAppColors
+
 
 @Composable
 fun RatingTable(
@@ -47,24 +47,24 @@ fun RatingTable(
         modifier = Modifier
             .fillMaxHeight()
             .widthIn(max = 900.dp)
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = 8.dp)
     ) {
         // Заголовок таблицы
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 12.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.width(54.dp),
+                modifier = Modifier.width(44.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Место",
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.65f),
-                    fontWeight = FontWeight.Medium
+                    fontSize = 14.sp,
+                    color = colors.textDefault,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -72,21 +72,21 @@ fun RatingTable(
                 text = "Фамилия и имя",
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp),
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.65f),
-                fontWeight = FontWeight.Medium
+                    .padding(start = 8.dp),
+                fontSize = 14.sp,
+                color = colors.textDefault,
+                fontWeight = FontWeight.Bold
             )
 
             Box(
-                modifier = Modifier.width(76.dp),
+                modifier = Modifier.width(64.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = valueTitle,
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.65f),
-                    fontWeight = FontWeight.Medium
+                    fontSize = 14.sp,
+                    color = colors.textDefault,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -94,14 +94,13 @@ fun RatingTable(
         LazyColumn(
             modifier = modifier.fillMaxWidth(),
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             itemsIndexed(
                 items = pupilsList,
                 key = { _, pupil -> pupil.name }
             ) { index, pupil ->
 
-                val positionColor = setPositionColor(index)
                 val fontSize = setPositionFontSize(index)
                 val value = valueProvider(pupil, selected)
 
@@ -115,61 +114,62 @@ fun RatingTable(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.10f))
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.mainGreen.copy(alpha = 0.10f))
                         .clickable {
                             onPupilClick(pupil)
                         }
-                        .padding(horizontal = 10.dp, vertical = 13.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Позиция
                     Box(
-                        modifier = Modifier.width(44.dp),
+                        modifier = Modifier.width(36.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(medalColor.copy(alpha = 0.16f))
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                                .background(medalColor.copy(alpha = 0.56f))
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "${index + 1}",
-                                fontSize = fontSize.sp,
-                                color = medalColor,
+                                fontSize = (fontSize - 1).coerceAtLeast(11).sp,
+                                color = colors.textDefault,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     // Имя
                     Text(
                         text = pupil.name,
                         modifier = Modifier.weight(1f),
                         fontSize = 14.sp,
-                        color = Color.White,
-                        fontWeight = FontWeight.Medium
+                        color = colors.textDefault,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
                     )
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
 
                     // Рейтинг / рекорд
                     Box(
                         modifier = Modifier
-                            .width(68.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.mainGreen.copy(alpha = 0.18f))
-                            .padding(vertical = 8.dp),
+                            .width(58.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(medalColor.copy(alpha = 0.56f))
+                            .padding(vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = value.toString(),
-                            fontSize = 15.sp,
-                            color = colors.mainGreen,
+                            fontSize = 14.sp,
+                            color = colors.textDefault,
                             fontWeight = FontWeight.Bold
                         )
                     }
