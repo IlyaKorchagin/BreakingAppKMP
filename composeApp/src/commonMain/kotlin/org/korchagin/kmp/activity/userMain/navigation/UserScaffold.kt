@@ -1,6 +1,5 @@
 package org.korchagin.kmp.activity.userMain.navigation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
@@ -213,14 +211,6 @@ fun UserScaffold(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    colors.backgroundGradientStart.copy(alpha = 0.25f),
-                                    colors.backgroundGradientEnd.copy(alpha = 0.25f)
-                                )
-                            )
-                        )
                 ) {
                     content()
                 }
