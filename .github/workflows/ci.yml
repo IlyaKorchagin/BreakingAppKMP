@@ -23,20 +23,20 @@ jobs:
   build:
     name: Build Android and Web
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Build Android Debug
         run: ./gradlew :composeApp:assembleDebug
@@ -44,16 +44,38 @@ jobs:
       - name: Build Web Production
         run: ./gradlew :composeApp:jsBrowserProductionWebpack --stacktrace
 
-      - name: Verify Web build
+      - name: Locate Web build output
+        id: web-output
+        shell: bash
         run: |
-          test -d composeApp/build/kotlin-webpack/js/productionExecutable
-          ls -la composeApp/build/kotlin-webpack/js/productionExecutable
+          echo "Searching for index.html..."
+          
+          mapfile -t INDEX_FILES < <(
+            find composeApp/build -type f -name index.html | sort
+          )
+          
+          if [ ${#INDEX_FILES[@]} -eq 0 ]; then
+            echo "ERROR: index.html not found!"
+            echo "Build directories:"
+            find composeApp/build -maxdepth 6 -type d | sort
+            exit 1
+          fi
+          
+          echo "Found index.html:"
+          printf '%s\n' "${INDEX_FILES[@]}"
+          
+          WEB_DIR="$(dirname "${INDEX_FILES[0]}")"
+          
+          echo "Web output directory: $WEB_DIR"
+          echo "web_dir=$WEB_DIR" >> "$GITHUB_OUTPUT"
+          
+          ls -la "$WEB_DIR"
 
       - name: Upload Web artifact
         uses: actions/upload-artifact@v4
         with:
           name: web-production
-          path: composeApp/build/kotlin-webpack/js/productionExecutable/
+          path: ${{ steps.web-output.outputs.web_dir }}/
           if-no-files-found: error
           retention-days: 3
 

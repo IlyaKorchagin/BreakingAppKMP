@@ -8,14 +8,15 @@ import androidx.core.net.toUri
 
 @Composable
 actual fun rememberProtocolOpener(): (String) -> Unit {
-
     val context = LocalContext.current
 
     return { url ->
-
         if (url.isNotBlank()) {
 
-            val uri = url.toUri()
+            val viewUrl = url
+                .replace("/edit", "/preview")
+
+            val uri = viewUrl.toUri()
 
             val browserPackages = listOf(
                 "com.android.chrome",
@@ -27,9 +28,7 @@ actual fun rememberProtocolOpener(): (String) -> Unit {
 
             var opened = false
 
-            // Сначала пробуем открыть через установленный браузер
             for (browser in browserPackages) {
-
                 if (opened) break
 
                 try {
@@ -48,16 +47,11 @@ actual fun rememberProtocolOpener(): (String) -> Unit {
                 }
             }
 
-            // Если ни один из известных браузеров не установлен
             if (!opened) {
                 try {
-                    val intent = Intent(
-                        Intent.ACTION_VIEW,
-                        uri
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, uri)
                     )
-
-                    context.startActivity(intent)
-
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }

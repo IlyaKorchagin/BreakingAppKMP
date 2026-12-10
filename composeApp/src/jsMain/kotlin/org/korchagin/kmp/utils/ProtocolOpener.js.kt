@@ -5,11 +5,12 @@ import kotlinx.browser.window
 
 @Composable
 actual fun rememberProtocolOpener(): (String) -> Unit {
-
     return { url ->
-
         if (url.isNotBlank()) {
-            window.open(url, "_blank")
+            val viewUrl = url
+                .replace("/edit", "/preview")
+
+            window.open(viewUrl, "_blank")
         }
     }
 }
