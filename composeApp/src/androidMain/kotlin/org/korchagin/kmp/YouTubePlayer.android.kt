@@ -50,19 +50,30 @@ import org.korchagin.kmp.theme.colors.LocalAppColors
 @Composable
 actual fun VideoPlayer(
     topPadding: Int,
-    url: String,
-    urlRutube: String
+    url: String?,
+    urlRutube: String?
 ) {
     val context = LocalContext.current
     val colors = LocalAppColors.current
 
+    val youtubeUrl = url.orEmpty()
+    val rutubeUrl = urlRutube.orEmpty()
+
+    if (youtubeUrl.isBlank() && rutubeUrl.isBlank()) {
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = topPadding.dp, start = 16.dp, end = 16.dp),
+            .padding(
+                top = topPadding.dp,
+                start = 16.dp,
+                end = 16.dp
+            ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (url.isNotEmpty()) {
+        if (youtubeUrl.isNotBlank()) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -70,9 +81,13 @@ actual fun VideoPlayer(
                     containerColor = colors.mainGreen
                 ),
                 onClick = {
+                    val videoId = youtubeUrl
+                        .substringAfter("v=", youtubeUrl)
+                        .substringBefore("&")
+
                     val intent = Intent(
                         Intent.ACTION_VIEW,
-                        "https://www.youtube.com/watch?v=$url".toUri()
+                        "https://www.youtube.com/watch?v=$videoId".toUri()
                     )
                     context.startActivity(intent)
                 }
@@ -86,7 +101,7 @@ actual fun VideoPlayer(
             }
         }
 
-        if (urlRutube.isNotEmpty()) {
+        if (rutubeUrl.isNotBlank()) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -94,11 +109,9 @@ actual fun VideoPlayer(
                     containerColor = colors.mainGreen
                 ),
                 onClick = {
-                    val intent = Intent(
-                        Intent.ACTION_VIEW,
-                        urlRutube.toUri()
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, rutubeUrl.toUri())
                     )
-                    context.startActivity(intent)
                 }
             ) {
                 Icon(
