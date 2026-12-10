@@ -1,4 +1,5 @@
-name: Android and Web CI
+
+name: Android and Web CI/CD
 
 on:
   push:
@@ -9,12 +10,14 @@ on:
     branches:
       - main
 
+  workflow_dispatch:
+
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -38,11 +41,54 @@ jobs:
       - name: Build Android Debug
         run: ./gradlew :composeApp:assembleDebug
 
-      - name: Check Node.js environment
-        run: |
-          node --version
-          npm --version
-          java -version
-
       - name: Build Web Production
-        run: ./gradlew :composeApp:jsBrowserProductionWebpack --stacktrace --info
+        run: ./gradlew :composeApp:jsBrowserProductionWebpack --stacktrace
+
+      - name: Verify Web build
+        run: |
+          test -d composeApp/build/kotlin-webpack/js/productionExecutable
+          ls -la composeApp/build/kotlin-webpack/js/productionExecutable
+
+      - name: Upload Web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-production
+          path: composeApp/build/kotlin-webpack/js/productionExecutable/
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       github.event_name == 'workflow_dispatch')
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+
+    steps:
+      - name: Download Web artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: web-production
+          path: ./public
+
+      - name: Add .nojekyll
+        run: touch ./public/.nojekyll
+
+      - name: Deploy to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./public
