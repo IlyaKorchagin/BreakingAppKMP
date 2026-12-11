@@ -41,43 +41,35 @@ jobs:
       - name: Build Android Debug
         run: ./gradlew :composeApp:assembleDebug
 
-      - name: Build Web Production
-        run: ./gradlew :composeApp:jsBrowserProductionWebpack --stacktrace
 
-      - name: Locate Web build output
-        id: web-output
+
+      - name: Build Web Distribution
+        run: ./gradlew :composeApp:jsBrowserDistribution --stacktrace
+
+      - name: Verify Web Distribution
         shell: bash
         run: |
-          echo "Searching for index.html..."
+          WEB_DIR="composeApp/build/dist/js/productionExecutable"
           
-          mapfile -t INDEX_FILES < <(
-            find composeApp/build -type f -name index.html | sort
-          )
+          echo "===== WEB DISTRIBUTION ====="
+          ls -lah "$WEB_DIR"
           
-          if [ ${#INDEX_FILES[@]} -eq 0 ]; then
-            echo "ERROR: index.html not found!"
-            echo "Build directories:"
-            find composeApp/build -maxdepth 6 -type d | sort
-            exit 1
-          fi
+          test -f "$WEB_DIR/index.html"
+          test -f "$WEB_DIR/composeApp.js"
           
-          echo "Found index.html:"
-          printf '%s\n' "${INDEX_FILES[@]}"
+          echo "===== GENERATED FILES ====="
+          find "$WEB_DIR" -maxdepth 2 -type f | sort
           
-          WEB_DIR="$(dirname "${INDEX_FILES[0]}")"
-          
-          echo "Web output directory: $WEB_DIR"
-          echo "web_dir=$WEB_DIR" >> "$GITHUB_OUTPUT"
-          
-          ls -la "$WEB_DIR"
+          echo "Web distribution is ready!"
 
       - name: Upload Web artifact
         uses: actions/upload-artifact@v4
         with:
           name: web-production
-          path: ${{ steps.web-output.outputs.web_dir }}/
+          path: composeApp/build/dist/js/productionExecutable/
           if-no-files-found: error
           retention-days: 3
+
 
   deploy:
     name: Deploy to GitHub Pages
@@ -104,6 +96,14 @@ jobs:
         with:
           name: web-production
           path: ./public
+
+      - name: Verify downloaded artifact
+        run: |
+          echo "===== PUBLIC DIRECTORY ====="
+          ls -lah ./public
+
+          test -f ./public/index.html
+          test -f ./public/composeApp.js
 
       - name: Add .nojekyll
         run: touch ./public/.nojekyll
