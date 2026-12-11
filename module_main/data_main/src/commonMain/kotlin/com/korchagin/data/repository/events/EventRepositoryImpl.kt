@@ -8,7 +8,6 @@ import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.database.database
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.plugins.onUpload
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -149,56 +148,73 @@ class EventRepositoryImpl(
         pupil: UserEntry,
         event: EventEntry
     ): Boolean {
-        val eventRef = eventsDB.child(event.title)
-            .child("participants")
-            .child(pupil.id)
+        return try {
+            val eventRef = eventsDB.child(event.title)
+                .child("participants")
+                .child(pupil.id)
 
-        val snapshot = eventRef.valueEvents.first()
+            println("REGISTER 1: start")
+            println("REGISTER 2: path = Events/${event.title}/participants/${pupil.id}")
 
-        if (snapshot.children.any()) {
-            println("⚠ Пользователь уже зарегистрирован")
-            return false
-        }
+            val snapshot = eventRef.valueEvents.first()
 
-        val selectionOrder = getNextSelectionOrder(event)
-
-        val participant = EventParticipantsEntry(
-            user_id = pupil.id,
-            name = pupil.name,
-            avatar = pupil.avatar,
-            event_id = event.id,
-            phone = pupil.email,
-            timestamp = "",
-            selectionOrder = selectionOrder,
-            battlePoints = emptyMap(),
-            selectionPoints = emptyMap(),
-            battlePosition = 0
-        )
-
-        val payload = mapOf(
-            "user_id" to pupil.id,
-            "name" to pupil.name,
-            "phone" to pupil.email,
-            "event_id" to "event_id",
-            "action" to "register",
-        )
-
-        val responseText = client.post("${event.regUrl}/api/register") {
-            contentType(ContentType.Application.Json)
-            header("Accept", "*/*")
-
-            setBody(payload)
-
-            onUpload { bytesSentTotal, contentLength ->
-                println("sent: $bytesSentTotal / $contentLength")
+            if (snapshot.children.toList().isNotEmpty()) {
+                println("REGISTER: already registered")
+                return false
             }
-        }.body<String>()
 
-        println("Google script response = $responseText")
+            val selectionOrder = getNextSelectionOrder(event)
+            println("REGISTER 3: selectionOrder = $selectionOrder")
 
-        eventRef.setValue(participant)
+            val participant = EventParticipantsEntry(
+                user_id = pupil.id,
+                name = pupil.name,
+                avatar = pupil.avatar,
+                event_id = event.id,
+                phone = pupil.email,
+                timestamp = "",
+                selectionOrder = selectionOrder,
+                battlePoints = emptyMap(),
+                selectionPoints = emptyMap(),
+                battlePosition = 0
+            )
 
-        return true
+            val payload = mapOf(
+                "user_id" to pupil.id,
+                "name" to pupil.name,
+                "phone" to pupil.email,
+                "event_id" to event.id,
+                "action" to "register"
+            )
+
+            println("REGISTER 4: sending HTTP request")
+            println("REGISTER URL: ${event.regUrl}/api/register")
+
+            val responseText = try {
+                client.post("${event.regUrl}/api/register") {
+                    contentType(ContentType.Application.Json)
+                    header("Accept", "*/*")
+                    setBody(payload)
+                }.body<String>()
+            } catch (e: Exception) {
+                println("HTTP ERROR: ${e::class.simpleName}")
+                println("HTTP ERROR MESSAGE: ${e.message}")
+                e.printStackTrace()
+                return false
+            }
+
+            println("REGISTER 5: HTTP response = $responseText")
+
+            eventRef.setValue(participant)
+
+            println("REGISTER 6: Firebase setValue completed")
+
+            true
+        } catch (e: Exception) {
+            println("REGISTER ERROR: ${e::class.simpleName}: ${e.message}")
+            e.printStackTrace()
+            false
+        }
     }
 
 
@@ -206,44 +222,64 @@ class EventRepositoryImpl(
         pupil: UserEntry,
         event: EventEntry
     ): Boolean {
-        val participantsRef = eventsDB
-            .child(event.title)
-            .child("participants")
+        return try {
+            val participantsRef = eventsDB
+                .child(event.title)
+                .child("participants")
 
-        val eventRef = participantsRef.child(pupil.id)
+            val eventRef = participantsRef.child(pupil.id)
 
-        val snapshot = eventRef.valueEvents.first()
+            println("UNREGISTER 1: start")
+            println("UNREGISTER PATH: Events/${event.title}/participants/${pupil.id}")
 
-        // Проверяем наличие участника, не обращаясь к snapshot.value
-        if (snapshot.children.toList().isEmpty()) {
-            println("⚠ Пользователь не был зарегистрирован")
-            return false
-        }
+            val snapshot = eventRef.valueEvents.first()
 
-        val participant = snapshot.value<EventParticipantsEntry>()
-        val removedOrder = participant.selectionOrder
+            println("UNREGISTER 2: children = ${snapshot.children.toList().size}")
 
-        // Удаляем участника
-        eventRef.removeValue()
-
-        // Получаем оставшихся участников
-        val participantsSnapshot = participantsRef.valueEvents.first()
-
-        participantsSnapshot.children.forEach { child ->
-            val user = child.value<EventParticipantsEntry>()
-
-            if (user.selectionOrder > removedOrder) {
-                participantsRef
-                    .child(child.key!!)
-                    .child("selectionOrder")
-                    .setValue(user.selectionOrder - 1)
+            if (snapshot.children.toList().isEmpty()) {
+                println("⚠ Пользователь не был зарегистрирован")
+                return false
             }
+
+            val participant = snapshot.value<EventParticipantsEntry>()
+            val removedOrder = participant.selectionOrder
+
+            println("UNREGISTER 3: removing participant")
+
+            eventRef.removeValue()
+
+            println("UNREGISTER 4: removeValue completed")
+
+            val checkSnapshot = eventRef.valueEvents.first()
+
+            println(
+                "UNREGISTER 5: still exists = " +
+                        checkSnapshot.children.toList().isNotEmpty()
+            )
+
+            val participantsSnapshot = participantsRef.valueEvents.first()
+
+            participantsSnapshot.children.forEach { child ->
+                val user = child.value<EventParticipantsEntry>()
+
+                if (user.selectionOrder > removedOrder) {
+                    participantsRef
+                        .child(child.key!!)
+                        .child("selectionOrder")
+                        .setValue(user.selectionOrder - 1)
+                }
+            }
+
+            println("🗑 Пользователь ${pupil.name} удалён")
+
+            true
+        } catch (e: Exception) {
+            println("UNREGISTER ERROR: ${e::class.simpleName}: ${e.message}")
+            e.printStackTrace()
+            false
         }
-
-        println("🗑 Пользователь ${pupil.name} удалён, порядок сдвинут")
-
-        return true
     }
+
 
 
     override suspend fun setProtocolUrl(

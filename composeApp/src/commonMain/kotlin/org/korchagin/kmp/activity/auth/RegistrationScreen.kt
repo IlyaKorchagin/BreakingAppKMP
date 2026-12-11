@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -177,9 +178,7 @@ fun RegistrationScreen(
                 // Email
                 OutlinedTextField(
                     value = email,
-                    onValueChange = {
-                        email = it.trim().lowercase()
-                    },
+                    onValueChange = { email = it },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isSubmitting,
                     singleLine = true,
@@ -196,7 +195,9 @@ fun RegistrationScreen(
                         Text("example@mail.com")
                     },
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email
+                        keyboardType = KeyboardType.Email,
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false
                     ),
                     isError = email.isNotEmpty() && !isEmailValid,
                     shape = RoundedCornerShape(16.dp),
@@ -295,6 +296,8 @@ fun RegistrationScreen(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
+                val normalizedEmail = email.trim().lowercase()
+
                 // Создать аккаунт
                 Button(
                     onClick = {
@@ -305,7 +308,7 @@ fun RegistrationScreen(
 
                             try {
                                 authViewModel.signIn(
-                                    email,
+                                    normalizedEmail,
                                     password,
                                     name.trim(),
                                     selected,
@@ -332,7 +335,7 @@ fun RegistrationScreen(
                                                 }
 
                                                 mainViewModel.loadCurrentUser(
-                                                    currentUser = email
+                                                    currentUser = normalizedEmail
                                                 )
 
                                                 if (

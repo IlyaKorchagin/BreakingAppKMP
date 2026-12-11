@@ -47,8 +47,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
-import org.korchagin.kmp.PlatformType
-import org.korchagin.kmp.currentPlatform
 import org.korchagin.kmp.theme.colors.LocalAppColors
 import org.korchagin.kmp.uiElements.ShimmerBrush
 import org.korchagin.kmp.uiElements.StyledTextScreen
@@ -257,10 +255,6 @@ fun ProfileScreen() {
 
             if (pupil.video.isNotEmpty() || pupil.videoRutube.isNotEmpty()) {
                 item {
-                    if (currentPlatform == PlatformType.JS) {
-                        Spacer(Modifier.height(390.dp))
-                    }
-
                     VideoPlayer(
                         topPadding = 0,
                         url = pupil.video,

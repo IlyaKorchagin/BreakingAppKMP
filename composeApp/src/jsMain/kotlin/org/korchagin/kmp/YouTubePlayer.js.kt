@@ -1,85 +1,94 @@
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.browser.document
-import org.w3c.dom.HTMLDivElement
-import org.w3c.dom.HTMLIFrameElement
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.browser.window
+import org.korchagin.kmp.theme.colors.LocalAppColors
+
 @Composable
 actual fun VideoPlayer(
     topPadding: Int,
     url: String?,
     urlRutube: String?
 ) {
-    val containerId = "video-player-container"
+    val colors = LocalAppColors.current
 
-    LaunchedEffect(url, urlRutube, topPadding) {
-        val root = document.getElementById("root") as? HTMLDivElement
+    val youtubeUrl = url.orEmpty().trim()
+    val rutubeUrl = urlRutube.orEmpty().trim()
 
-        if (root == null) {
-            console.warn("Root not found")
-            return@LaunchedEffect
-        }
-
-        // Удаляем предыдущий плеер
-        document.getElementById(containerId)?.remove()
-
-        val youtubeUrl = url.orEmpty().trim()
-        val rutubeUrl = urlRutube.orEmpty().trim()
-
-        // Если обе ссылки отсутствуют — ничего не создаём
-        if (youtubeUrl.isBlank() && rutubeUrl.isBlank()) {
-            return@LaunchedEffect
-        }
-
-        val container = document.createElement("div") as HTMLDivElement
-
-        container.id = containerId
-        container.style.apply {
-            width = "95%"
-            height = "360px"
-            position = "absolute"
-            top = "${topPadding}px"
-            left = "50%"
-            transform = "translateX(-50%)"
-            zIndex = "1000"
-            backgroundColor = "black"
-        }
-
-        val iframe = document.createElement("iframe") as HTMLIFrameElement
-
-        val videoUrl = when {
-            rutubeUrl.isNotBlank() -> {
-                val cleanUrl = rutubeUrl.trimEnd('/')
-                val videoId = cleanUrl.substringAfterLast("/")
-                "https://rutube.ru/play/embed/$videoId"
-            }
-
-            youtubeUrl.isNotBlank() -> {
-                "https://www.youtube.com/embed/$youtubeUrl?autoplay=1&mute=1"
-            }
-
-            else -> return@LaunchedEffect
-        }
-
-        iframe.src = videoUrl
-        iframe.width = "100%"
-        iframe.height = "360"
-        iframe.style.border = "none"
-
-        iframe.setAttribute("allowfullscreen", "true")
-        iframe.setAttribute(
-            "allow",
-            "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        )
-
-        container.appendChild(iframe)
-        root.appendChild(container)
+    if (youtubeUrl.isBlank() && rutubeUrl.isBlank()) {
+        return
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            document.getElementById(containerId)?.remove()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                top = topPadding.dp,
+                start = 16.dp,
+                end = 16.dp
+            ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (youtubeUrl.isNotBlank()) {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.mainGreen
+                ),
+                onClick = {
+                    val videoId = youtubeUrl
+                        .substringAfter("v=", youtubeUrl)
+                        .substringBefore("&")
+                        .substringAfterLast("/")
+
+                    window.open(
+                        "https://www.youtube.com/watch?v=$videoId",
+                        "_blank"
+                    )
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("Смотреть на YouTube")
+            }
+        }
+
+        if (rutubeUrl.isNotBlank()) {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.mainGreen
+                ),
+                onClick = {
+                    window.open(rutubeUrl, "_blank")
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("Смотреть на Rutube")
+            }
         }
     }
 }

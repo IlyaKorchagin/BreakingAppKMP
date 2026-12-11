@@ -1,11 +1,13 @@
 package org.korchagin.kmp.activity.events
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,17 +65,26 @@ fun MaterialSingleDropdown(
 
         ExposedDropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false }
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.background(
+                colors.defaultBackground
+            )
         ) {
             items.forEach { item ->
                 DropdownMenuItem(
                     text = {
-                        Text(item.name)
+                        Text(
+                            text = item.name,
+                            color = colors.textDefault
+                        )
                     },
                     onClick = {
                         onItemSelected(item)
                         expanded = false
-                    }
+                    },
+                    colors = MenuDefaults.itemColors(
+                        textColor = colors.textDefault
+                    )
                 )
             }
         }
