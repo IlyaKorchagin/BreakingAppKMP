@@ -885,9 +885,7 @@ class MainViewModel(
 
                     println("START BIG FINAL")
                 }
-
                 Rounds.BIG_FINAL -> {
-
                     if (winners.size != 1 || losers.size != 1) {
                         println("ERROR: BIG FINAL должен дать 1 победителя и 1 проигравшего")
                         return@launch
@@ -903,7 +901,7 @@ class MainViewModel(
                     _currentRoundPairs.value = emptyList()
                     _battleResults.clear()
 
-                    finishEvent()
+                    finishEvent(firstPlace, secondPlace)
                 }
 
                 Rounds.SELECTION -> {
@@ -1037,92 +1035,134 @@ class MainViewModel(
         return pairs
     }
 
-    fun finishEvent() {
-        val currentRound = _firstRound.value
+    fun finishEvent(
+        firstPlace: EventParticipants,
+        secondPlace: EventParticipants
+    ) {
         val eventId = _currentEventId.value ?: return
 
-        // Получаем текущее событие
         val event = events.value.firstOrNull { it.id == eventId }
             ?: return
 
-        // Получаем участников
-        val participants = event.participants.values.toList()
-
-        // Приоритет раундов
-        val roundPriority = mapOf(
-            "BIG_FINAL" to 1,
-            "LITTLE_FINAL" to 2,
-            "TOP 8" to 3,
-            "TOP 16" to 4,
-            "TOP 32" to 5
+        // Определяем 3-е и 4-е места по малому финалу
+        val littleFinalResults = calculateRoundResults(
+            event = event,
+            pairs = createBattlePairs(_littleFinalParticipants.value),
+            round = Rounds.LITTLE_FINAL
         )
 
-        // Сортируем участников
-        val sortedParticipants = participants
-            .sortedWith { participant1, participant2 ->
+        val thirdPlace = littleFinalResults.first.singleOrNull()
+        val fourthPlace = littleFinalResults.second.singleOrNull()
 
-                val round1Priority =
-                    roundPriority[participant1.battlePoints.keys.firstOrNull()]
-                        ?: Int.MAX_VALUE
+        if (thirdPlace == null || fourthPlace == null) {
+            println("ERROR: Не удалось определить 3-е и 4-е места")
+            return
+        }
 
-                val round2Priority =
-                    roundPriority[participant2.battlePoints.keys.firstOrNull()]
-                        ?: Int.MAX_VALUE
+        println("1 PLACE = ${firstPlace.name}")
+        println("2 PLACE = ${secondPlace.name}")
+        println("3 PLACE = ${thirdPlace.name}")
+        println("4 PLACE = ${fourthPlace.name}")
 
-                if (round1Priority == round2Priority) {
-                    val roundScores1 =
-                        participant1.battlePoints[currentRound.name]
-                            ?.values?.sum()?.toDouble() ?: 0.0
+        // Приоритет раундов: чем больше значение,
+        // тем дальше участник прошёл в турнире.
+        val roundPriority = mapOf(
+            Rounds.TOP32.name to 1,
+            Rounds.TOP16.name to 2,
+            Rounds.TOP8.name to 3,
+            Rounds.TOP4.name to 4,
+            Rounds.LITTLE_FINAL.name to 5,
+            Rounds.BIG_FINAL.name to 6
+        )
 
-                    val roundScores2 =
-                        participant2.battlePoints[currentRound.name]
-                            ?.values?.sum()?.toDouble() ?: 0.0
+        val finalPlaces = mapOf(
+            firstPlace.userId to 1,
+            secondPlace.userId to 2,
+            thirdPlace.userId to 3,
+            fourthPlace.userId to 4
+        )
 
-                    roundScores2.compareTo(roundScores1)
-                } else {
-                    round1Priority.compareTo(round2Priority)
+        // Участники, не занявшие первые четыре места
+        val remainingParticipants = event.participants.values
+            .filter {
+                it.battlePoints.isNotEmpty() &&
+                        it.userId !in finalPlaces
+            }
+            .sortedWith(
+                compareByDescending<EventParticipants> { participant ->
+
+                    participant.battlePoints.keys
+                        .mapNotNull { roundPriority[it] }
+                        .maxOrNull() ?: 0
+
+                }.thenByDescending { participant ->
+
+                    val lastRound = participant.battlePoints.keys
+                        .filter { it in roundPriority }
+                        .maxByOrNull {
+                            roundPriority[it] ?: 0
+                        }
+
+                    participant.battlePoints[lastRound]
+                        ?.values
+                        ?.sum() ?: 0
                 }
-            }
-            .mapIndexed { index, participant ->
-                participant.copy(battlePosition = index + 1)
-            }
+            )
 
-        // Диагностика
-        sortedParticipants.forEach { participant ->
+        // Формируем итоговый список
+        val rankedParticipants = event.participants.values.map { participant ->
+
+            val position = finalPlaces[participant.userId]
+                ?: remainingParticipants.indexOfFirst {
+                    it.userId == participant.userId
+                }.let { index ->
+                    if (index >= 0) index + 5 else 0
+                }
+
+            participant.copy(battlePosition = position)
+        }
+
+        rankedParticipants.forEach {
             println(
-                "Participant: ${participant.name}, " +
-                        "Position: ${participant.battlePosition}, " +
-                        "Round: ${currentRound.name}, " +
-                        "Scores: ${participant.battlePoints[currentRound.name]}"
+                "FINAL RESULT: ${it.name}, " +
+                        "POSITION = ${it.battlePosition}"
             )
         }
 
-        // Обновляем участников в EventsController
         val updatedEvent = event.copy(
-            participants = sortedParticipants.associateBy { it.userId }
+            participants = rankedParticipants.associateBy { it.userId }
         )
 
+        // Обновляем локальное состояние
         eventsController.updateEvents { events ->
             events.map {
                 if (it.id == eventId) updatedEvent else it
             }
         }
 
-        // Извлекаем ID участников и позиции
-        val usersList = sortedParticipants.map { it.userId }
-        val battlePositions = sortedParticipants.map { it.battlePosition }
+        _winner.value = firstPlace
+        _currentRoundPairs.value = emptyList()
+        _battleResults.clear()
 
-        // Сохраняем позиции
+        val usersList = rankedParticipants.map { it.userId }
+        val battlePositions = rankedParticipants.map { it.battlePosition }
+
+        // Сначала сохраняем места, затем отправляем протокол
         viewModelScope.launch {
-            battleUseCases.setBattleResult.setBattlePosition(
-                eventId = eventId,
-                usersList = usersList,
-                battlePositions = battlePositions
-            )
-        }
+            try {
+                battleUseCases.setBattleResult.setBattlePosition(
+                    eventId = eventId,
+                    usersList = usersList,
+                    battlePositions = battlePositions
+                )
 
-        // Отправляем протокол с уже обновлёнными участниками
-        sendFinishEvent(updatedEvent)
+                sendFinishEvent(updatedEvent)
+
+            } catch (e: Exception) {
+                println("FINISH EVENT ERROR: ${e.message}")
+                e.printStackTrace()
+            }
+        }
     }
 
 

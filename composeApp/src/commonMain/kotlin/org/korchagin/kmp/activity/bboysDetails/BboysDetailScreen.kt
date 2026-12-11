@@ -36,8 +36,6 @@ import coil3.compose.AsyncImage
 import com.korchagin.presentation.viewModel.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
-import org.korchagin.kmp.PlatformType
-import org.korchagin.kmp.currentPlatform
 import org.korchagin.kmp.theme.colors.LocalAppColors
 import org.korchagin.kmp.uiElements.ShimmerBrush
 import org.korchagin.kmp.uiElements.StyledTextScreen
@@ -157,9 +155,6 @@ fun BboysDetailScreen() {
             }
 
             item {
-                if (currentPlatform == PlatformType.JS) {
-                    Spacer(Modifier.height(370.dp))
-                }
 
                 VideoPlayer(
                     topPadding = 0,

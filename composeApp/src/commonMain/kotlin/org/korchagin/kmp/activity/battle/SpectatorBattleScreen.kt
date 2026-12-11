@@ -1,4 +1,3 @@
-
 package org.korchagin.kmp.activity.battle
 
 import androidx.compose.foundation.background
@@ -34,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.korchagin.module_common.Rounds
 import com.korchagin.presentation.viewModel.MainViewModel
 import org.korchagin.kmp.activity.battle.components.BattleHeader
 import org.korchagin.kmp.activity.battle.components.BattleParticipantCard
@@ -59,8 +57,6 @@ fun SpectatorBattleScreen(
     val currentRound by
     mainViewModel.currentRound.collectAsState()
 
-    val winner by mainViewModel.winner.collectAsState()
-
     val pair = pairs.getOrNull(currentPairIndexForUser)
 
     val colors = LocalAppColors.current
@@ -68,23 +64,11 @@ fun SpectatorBattleScreen(
     val openProtocol = rememberProtocolOpener()
 
 // Турнир действительно завершён
-    // Турнир действительно завершён
-    if (
-        currentRound == Rounds.BIG_FINAL &&
-        pairs.isEmpty() &&
-        winner != null
-    ) {
+    val protocolUrl = event?.protocolUrl
+    if (!protocolUrl.isNullOrBlank()) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            colors.backgroundGradientStart,
-                            colors.backgroundGradientEnd
-                        )
-                    )
-                ),
+                .fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -95,13 +79,6 @@ fun SpectatorBattleScreen(
                     text = "Соревнования завершены!",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-
-                Text(
-                    text = "Победитель: ${winner?.name}",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
                     color = Color.White
                 )
 
