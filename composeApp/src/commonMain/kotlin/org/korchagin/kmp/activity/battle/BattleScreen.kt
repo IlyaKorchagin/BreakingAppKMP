@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -13,6 +12,7 @@ import androidx.compose.ui.Modifier
 import com.korchagin.presentation.viewModel.MainViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
+import org.korchagin.kmp.theme.colors.LocalAppColors
 
 
 @OptIn(KoinExperimentalAPI::class)
@@ -30,14 +30,16 @@ fun BattleScreen(
     val selectedJudge by
     mainViewModel.selectedJudge.collectAsState(null)
 
-    val eventsParticipants by
-    mainViewModel.currentEventParticipants.collectAsState()
+    /*val eventsParticipants by
+    mainViewModel.currentEventParticipants.collectAsState()*/
 
-    LaunchedEffect(isSelectionComplete) {
+    val colors = LocalAppColors.current
+
+    /*LaunchedEffect(isSelectionComplete) {
         if (isSelectionComplete) {
             mainViewModel.startFirstRound(eventsParticipants)
         }
-    }
+    }*/
 
 
     // ---------------------------------------------------------
@@ -56,8 +58,8 @@ fun BattleScreen(
     }
 
     if (selectedJudge != null) {
-        JudgeBattleScreen(mainViewModel, onBackToEvents)
+        JudgeBattleScreen(mainViewModel, onBackToEvents, colors)
     } else {
-        SpectatorBattleScreen(mainViewModel, onBackToEvents)
+        SpectatorBattleScreen(mainViewModel, onBackToEvents, colors)
     }
 }

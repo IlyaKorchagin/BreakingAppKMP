@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,7 +24,6 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun CompetitorScoreCard(
-    name: String,
     accentColor: Color,
     power: Int,
     onPowerChange: (Int) -> Unit,
@@ -49,13 +49,6 @@ fun CompetitorScoreCard(
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(
-                text = name,
-                color = accentColor,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-
             ProgressSlider(
                 progress = power,
                 onProgressChange = onPowerChange,
@@ -77,6 +70,8 @@ fun CompetitorScoreCard(
                 accentColor = accentColor
             )
 
+            Spacer(modifier = Modifier.height(10.dp))
+
             DividerLine()
 
             Row(
@@ -87,7 +82,7 @@ fun CompetitorScoreCard(
                 Text(
                     text = "ИТОГО",
                     color = Color(0xFF9EADB9),
-                    fontSize = 10.sp
+                    fontSize = 13.sp
                 )
 
                 Text(

@@ -39,13 +39,14 @@ import org.korchagin.kmp.activity.battle.components.BattleParticipantCard
 import org.korchagin.kmp.activity.battle.components.BattleVsBadge
 import org.korchagin.kmp.activity.battle.components.JudgeResultsRow
 import org.korchagin.kmp.activity.battle.utils.getRoundTitle
-import org.korchagin.kmp.theme.colors.LocalAppColors
+import org.korchagin.kmp.theme.colors.Colors
 import org.korchagin.kmp.utils.rememberProtocolOpener
 
 @Composable
 fun SpectatorBattleScreen(
     mainViewModel: MainViewModel,
-    onBackToEvents: () -> Unit
+    onBackToEvents: () -> Unit,
+    colors: Colors
 ) {
     val pairs by mainViewModel.currentRoundPairs.collectAsState()
 
@@ -59,12 +60,16 @@ fun SpectatorBattleScreen(
 
     val pair = pairs.getOrNull(currentPairIndexForUser)
 
-    val colors = LocalAppColors.current
-
     val openProtocol = rememberProtocolOpener()
 
+    val currentBattleRound by
+    mainViewModel.currentBattleRound.collectAsState()
+
 // Турнир действительно завершён
-    val protocolUrl = event?.protocolUrl
+    val protocolUrl = event
+        ?.protocolUrls
+        ?.get(event?.currentNominationId)
+        .orEmpty()
     if (!protocolUrl.isNullOrBlank()) {
         Box(
             modifier = Modifier
@@ -84,9 +89,12 @@ fun SpectatorBattleScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                val protocolUrl = event?.protocolUrl
+                val protocolUrl = event
+                    ?.protocolUrls
+                    ?.get(event?.currentNominationId)
+                    .orEmpty()
 
-                if (!protocolUrl.isNullOrBlank()) {
+                if (protocolUrl.isNotBlank()) {
                     Button(
                         onClick = {
                             openProtocol(protocolUrl)
@@ -143,7 +151,8 @@ fun SpectatorBattleScreen(
             mainViewModel.getJudgeResults(
                 pair = pair,
                 event = it,
-                round = currentRound
+                round = currentRound,
+                danceRound = currentBattleRound
             )
         }.orEmpty()
 
@@ -227,7 +236,12 @@ fun SpectatorBattleScreen(
                                 judgeResults = judgeResults,
                                 left = pair.left,
                                 right = pair.right,
-                                judgeCount = event?.judges?.size ?: 0
+                                judgeCount = event
+                                    ?.nominationConfig
+                                    ?.get(event?.currentNominationId)
+                                    ?.judges
+                                    ?.count { it.value }
+                                    ?: 0
                             )
                         }
                     }

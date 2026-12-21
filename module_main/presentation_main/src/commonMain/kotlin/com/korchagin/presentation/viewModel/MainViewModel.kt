@@ -44,8 +44,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -192,9 +192,6 @@ class MainViewModel(
     val isSelectionComplete =
         selectionController.isSelectionComplete
 
-    val isSelectionFinished =
-        selectionController.isSelectionFinished
-
     val isCurrentSelectionGroupComplete =
         selectionController.isCurrentSelectionGroupComplete
 
@@ -205,12 +202,24 @@ class MainViewModel(
     fun nextSelectionGroup() =
         selectionController.nextSelectionGroup()
 
-    fun sendSelectionResult() =
+    suspend fun sendSelectionResult() =
         selectionController.sendSelectionResult()
 
     private val battleController = BattleController(
         currentEvent = currentEvent
     )
+
+    val tieBreakParticipants = battleController.tieBreakParticipants
+    val tieBreakSlots = battleController.tieBreakSlots
+
+    fun clearTieBreak() {
+        battleController.clearTieBreak()
+    }
+
+    private val _currentBattleRound
+        get() = battleController._currentBattleRound
+
+    val currentBattleRound = battleController.currentBattleRound
 
     // Пары
     private val _currentRoundPairs
@@ -242,9 +251,6 @@ class MainViewModel(
     private val littleFinal
         get() = battleController.littleFinal
 
-    private val bigFinal
-        get() = battleController.bigFinal
-
     // Победитель и финалисты
     private val _winner
         get() = battleController._winner
@@ -257,17 +263,9 @@ class MainViewModel(
     private val _bigFinalParticipants
         get() = battleController._bigFinalParticipants
 
-    private val _bigFinalWinner
-        get() = battleController._bigFinalWinner
-
-    private val _bigFinalLoser
-        get() = battleController._bigFinalLoser
-
     // Оценки
     private val _battlePoints
         get() = battleController._battlePoints
-
-    val battlePoints = battleController.battlePoints
 
     val isFullBattleRoundComplete =
         battleController.isFullBattleRoundComplete
@@ -279,27 +277,29 @@ class MainViewModel(
         _currentEventId.value = eventId
     }
 
+    private fun getNominationJudgeIds(event: EventModel): Set<String> {
+        return event.nominationConfig[event.currentNominationId]
+            ?.judges
+            ?.filterValues { it }
+            ?.keys
+            ?.map { it.removePrefix("judge_") }
+            ?.toSet()
+            ?: emptySet()
+    }
 
-    fun getSelectionPoints(
-        pupilId: String,
-        judgeId: String?
-    ): Flow<Double> {
-
-
-        val eventId = _currentEventId.value ?: return flowOf(0.0)
-        val safeJudgeId = judgeId ?: return flowOf(0.0)
-
-        return selectionUseCases
-            .getSelectionPoints
-            .getSelectionPoints(eventId, pupilId, safeJudgeId)
-
+    private fun isJudgeAssigned(
+        event: EventModel,
+        judgeId: String
+    ): Boolean {
+        return judgeId.removePrefix("judge_") in getNominationJudgeIds(event)
     }
 
 
     fun getJudgeResults(
         pair: BattlePair,
         event: EventModel,
-        round: Rounds
+        round: Rounds,
+        danceRound: Int
     ): List<JudgeResult> {
 
         val left = event.participants[pair.left.userId]
@@ -308,27 +308,26 @@ class MainViewModel(
         val right = event.participants[pair.right.userId]
             ?: return emptyList()
 
-        return event.judges.keys.map { rawJudgeId ->
+        return getNominationJudgeIds(event).map { judgeId ->
 
-            val judgeId = rawJudgeId.removePrefix("judge_")
+            val judgeId = judgeId.removePrefix("judge_")
 
-            val leftScore = left.battlePoints[round.name]?.get(judgeId)
-            val rightScore = right.battlePoints[round.name]?.get(judgeId)
+            val leftScore = left.battlePoints[round.name]
+                ?.get(danceRound.toString())
+                ?.get(judgeId)
+
+            val rightScore = right.battlePoints[round.name]
+                ?.get(danceRound.toString())
+                ?.get(judgeId)
 
             val isVoted = leftScore != null && rightScore != null
 
             val winnerId = when {
                 !isVoted -> ""
-                leftScore!! > rightScore!! -> left.userId
+                leftScore > rightScore -> left.userId
                 rightScore > leftScore -> right.userId
                 else -> ""
             }
-
-            println(
-                "JUDGE RESULT: judge=$judgeId, " +
-                        "left=${leftScore}, right=${rightScore}, " +
-                        "isVoted=$isVoted, winner=$winnerId"
-            )
 
             JudgeResult(
                 judgeName = getJudgeName(judgeId),
@@ -336,6 +335,19 @@ class MainViewModel(
                 isVoted = isVoted
             )
         }
+    }
+
+    suspend fun setCurrentBattleRound(danceRound: Int) {
+        val eventId = _currentEventId.value ?: return
+
+        // Сразу обновляем локальное состояние
+        _currentBattleRound.value = danceRound
+
+        // Сохраняем в Firebase
+        battleUseCases.setCurrentBattleRound.setCurrentBattleRound(
+            eventId = eventId,
+            danceRound = danceRound
+        )
     }
 
 
@@ -346,7 +358,7 @@ class MainViewModel(
         println("judges - ${judges.value}")
 
         return judges.value.firstOrNull {
-            it.id.toString().removePrefix("judge_").trim() == normalizedId
+            it.id.removePrefix("judge_").trim() == normalizedId
         }?.nick ?: "ID: $normalizedId"
     }
 
@@ -383,12 +395,22 @@ class MainViewModel(
     }
 
     fun addBattleResult(result: BattleResult) {
-
         val judgeId = _selectedJudge.value?.id
             ?.removePrefix("judge_")
             ?: return
+
         val eventId = _currentEventId.value ?: return
+
+        val event = events.value.firstOrNull { it.id == eventId }
+            ?: return
+
+        if (!isJudgeAssigned(event, judgeId)) {
+            println("ERROR: JUDGE $judgeId IS NOT ASSIGNED TO NOMINATION ${event.currentNominationId}")
+            return
+        }
+
         val round = _currentRound.value.name
+        val danceRound = _currentBattleRound.value
 
         if (!littleFinal.value) {
             _battleResults.add(result)
@@ -407,7 +429,8 @@ class MainViewModel(
                 ),
                 eventId = eventId,
                 judgeId = judgeId,
-                round = round
+                round = round,
+                danceRound = danceRound
             )
 
 
@@ -424,23 +447,25 @@ class MainViewModel(
                         event.participants.toMutableMap()
 
                     // LEFT
-                    val leftParticipant =
-                        updatedParticipants[result.left.userId]
+                    val leftParticipant = updatedParticipants[result.left.userId]
 
                     if (leftParticipant != null) {
 
                         val updatedBattlePoints =
-                            leftParticipant.battlePoints
-                                .toMutableMap()
+                            leftParticipant.battlePoints.toMutableMap()
 
-                        val roundPoints =
-                            updatedBattlePoints[round]
-                                ?.toMutableMap()
+                        val stagePoints =
+                            updatedBattlePoints[round]?.toMutableMap()
                                 ?: mutableMapOf()
 
-                        roundPoints[judgeId] = result.leftScore
+                        val danceRoundPoints =
+                            stagePoints[danceRound.toString()]?.toMutableMap()
+                                ?: mutableMapOf()
 
-                        updatedBattlePoints[round] = roundPoints
+                        danceRoundPoints[judgeId] = result.leftScore
+
+                        stagePoints[danceRound.toString()] = danceRoundPoints
+                        updatedBattlePoints[round] = stagePoints
 
                         updatedParticipants[result.left.userId] =
                             leftParticipant.copy(
@@ -448,24 +473,26 @@ class MainViewModel(
                             )
                     }
 
-                    // RIGHT
-                    val rightParticipant =
-                        updatedParticipants[result.right.userId]
+// RIGHT
+                    val rightParticipant = updatedParticipants[result.right.userId]
 
                     if (rightParticipant != null) {
 
                         val updatedBattlePoints =
-                            rightParticipant.battlePoints
-                                .toMutableMap()
+                            rightParticipant.battlePoints.toMutableMap()
 
-                        val roundPoints =
-                            updatedBattlePoints[round]
-                                ?.toMutableMap()
+                        val stagePoints =
+                            updatedBattlePoints[round]?.toMutableMap()
                                 ?: mutableMapOf()
 
-                        roundPoints[judgeId] = result.rightScore
+                        val danceRoundPoints =
+                            stagePoints[danceRound.toString()]?.toMutableMap()
+                                ?: mutableMapOf()
 
-                        updatedBattlePoints[round] = roundPoints
+                        danceRoundPoints[judgeId] = result.rightScore
+
+                        stagePoints[danceRound.toString()] = danceRoundPoints
+                        updatedBattlePoints[round] = stagePoints
 
                         updatedParticipants[result.right.userId] =
                             rightParticipant.copy(
@@ -486,6 +513,102 @@ class MainViewModel(
                 leftScore = result.leftScore,
                 rightScore = result.rightScore
             )
+
+            // Проверяем завершение текущего танцевального раунда
+            val updatedEvent = currentEvent.first() ?: return@launch
+
+            val judgeIds = getNominationJudgeIds(updatedEvent)
+
+            if (judgeIds.isEmpty()) {
+                println("ERROR: NO JUDGES ASSIGNED TO NOMINATION")
+                return@launch
+            }
+
+            val allJudgesVoted = judgeIds.all { id ->
+
+                val leftScore = if (id == judgeId) {
+                    result.leftScore
+                } else {
+                    updatedEvent.participants[result.left.userId]
+                        ?.battlePoints
+                        ?.get(round)
+                        ?.get(danceRound.toString())
+                        ?.get(id)
+                }
+
+                val rightScore = if (id == judgeId) {
+                    result.rightScore
+                } else {
+                    updatedEvent.participants[result.right.userId]
+                        ?.battlePoints
+                        ?.get(round)
+                        ?.get(danceRound.toString())
+                        ?.get(id)
+                }
+
+                leftScore != null && rightScore != null
+            }
+
+            if (allJudgesVoted) {
+                val configuredRounds = (
+                        updatedEvent.nominationConfig
+                            [updatedEvent.currentNominationId]
+                            ?.battleRoundsConfig
+                            ?.get(round)
+                            ?: 1
+                        ).coerceAtLeast(1)
+
+                println("NOMINATION: ${updatedEvent.currentNominationId}")
+                println("ROUND: $round")
+                println("CONFIGURED ROUNDS: $configuredRounds")
+                println("CURRENT DANCE: $danceRound")
+
+
+                when {
+                    // Переходим к следующему настроенному танцу
+                    danceRound < configuredRounds -> {
+                        setCurrentBattleRound(danceRound + 1)
+                    }
+
+                    // Два танца завершены — проверяем счёт 1:1
+                    configuredRounds == 2 && danceRound == 2 -> {
+                        fun getDanceWinner(dance: Int): Int {
+                            val leftVotes = judgeIds.count { id ->
+                                val leftScore = updatedEvent.participants[result.left.userId]
+                                    ?.battlePoints?.get(round)
+                                    ?.get(dance.toString())
+                                    ?.get(id) ?: 0
+
+                                val rightScore = updatedEvent.participants[result.right.userId]
+                                    ?.battlePoints?.get(round)
+                                    ?.get(dance.toString())
+                                    ?.get(id) ?: 0
+
+                                leftScore > rightScore
+                            }
+
+                            return if (leftVotes > judgeIds.size / 2) 1 else 2
+                        }
+
+                        val firstWinner = getDanceWinner(1)
+                        val secondWinner = getDanceWinner(2)
+
+                        println("DANCE 1 WINNER: $firstWinner")
+                        println("DANCE 2 WINNER: $secondWinner")
+
+                        if (firstWinner != secondWinner) {
+                            println("BATTLE DRAW 1:1 — STARTING TIE-BREAK")
+                            setCurrentBattleRound(3)
+                        } else {
+                            println("BATTLE FINISHED WITHOUT TIE-BREAK")
+                        }
+                    }
+
+                    else -> {
+                        println("BATTLE DANCE ROUNDS COMPLETED: $round")
+                    }
+                }
+            }
         }
     }
 
@@ -502,57 +625,280 @@ class MainViewModel(
     }
 
     fun nextPair() {
+        val nextIndex = _currentPairIndex.value + 1
 
-        _currentPairIndex.value += 1
-
-        if (_currentPairIndex.value >= _currentRoundPairs.value.size) {
+        if (nextIndex >= _currentRoundPairs.value.size) {
             return
         }
 
-        println("next pair - ${_currentPairIndex.value}")
-        setCurrentPairIndex(_currentPairIndex.value)
+        _currentPairIndex.value = nextIndex
+
+        viewModelScope.launch {
+            val eventId = _currentEventId.value ?: return@launch
+
+            battleUseCases.setCurrentPairIndex.setCurrentPairIndex(
+                eventId = eventId,
+                pairIndex = nextIndex
+            )
+
+            _currentBattleRound.value = 1
+
+            battleUseCases.setCurrentBattleRound.setCurrentBattleRound(
+                eventId = eventId,
+                danceRound = 1
+            )
+        }
     }
 
     private val initializedBattleEventIds = mutableSetOf<String>()
 
-    fun startFirstRound(participants: List<EventParticipants>) {
+    suspend fun setTieBreakScore(
+        userId: String,
+        score: Int
+    ): Boolean {
+        if (score !in 0..10) return false
+
+        val event = currentEvent.first() ?: return false
+
+        val judgeId = _selectedJudge.value
+            ?.id
+            ?.removePrefix("judge_")
+            ?: return false
+
+        if (!isJudgeAssigned(event, judgeId)) {
+            println("ERROR: JUDGE $judgeId IS NOT ASSIGNED TO CURRENT NOMINATION")
+            return false
+        }
+
+        return try {
+            battleUseCases.setBattleResult.setBattleResult(
+                usersList = listOf(userId),
+                pointsList = listOf(score),
+                eventId = event.id,
+                judgeId = judgeId,
+                round = Rounds.SELECTION_TIE_BREAK.name,
+                danceRound = 1
+            )
+
+            eventsController.updateEvents { events ->
+                events.map { current ->
+                    if (current.id != event.id) return@map current
+
+                    val updatedParticipants =
+                        current.participants.toMutableMap()
+
+                    val participant = updatedParticipants[userId]
+                        ?: return@map current
+
+                    val updatedPoints =
+                        participant.battlePoints.toMutableMap()
+
+                    val stagePoints =
+                        updatedPoints[Rounds.SELECTION_TIE_BREAK.name]
+                            ?.toMutableMap() ?: mutableMapOf()
+
+                    val judgePoints =
+                        stagePoints["1"]?.toMutableMap() ?: mutableMapOf()
+
+                    judgePoints[judgeId] = score
+                    stagePoints["1"] = judgePoints
+                    updatedPoints[Rounds.SELECTION_TIE_BREAK.name] = stagePoints
+
+                    updatedParticipants[userId] = participant.copy(
+                        battlePoints = updatedPoints
+                    )
+
+                    current.copy(participants = updatedParticipants)
+                }
+            }
+
+            true
+        } catch (e: Exception) {
+            println("TIE-BREAK SAVE ERROR: ${e.message}")
+            false
+        }
+    }
+
+
+
+    fun startFirstRound(
+        participants: List<EventParticipants>,
+        preQualifiedParticipants: List<EventParticipants>? = null,
+        onSuccess: (() -> Unit)? = null
+    ) {
         val eventId = _currentEventId.value ?: return
-
-        if (eventId in initializedBattleEventIds) {
-            println("BATTLE ALREADY INITIALIZED: $eventId")
-            return
-        }
-
-        if (participants.size < 2) {
-            println("NOT ENOUGH PARTICIPANTS TO START BATTLE")
-            return
-        }
 
         viewModelScope.launch {
             val event = currentEvent.first() ?: return@launch
 
             if (event.id != eventId) return@launch
 
-            // Определяем первоначальный раунд по количеству участников.
-            val firstRound = when {
-                participants.size >= 32 -> Rounds.TOP32
-                participants.size >= 16 -> Rounds.TOP16
-                participants.size >= 8 -> Rounds.TOP8
-                participants.size >= 4 -> Rounds.TOP4
-                else -> Rounds.BIG_FINAL
+            val nominationId = event.currentNominationId
+
+            if (nominationId.isBlank()) {
+                println("ERROR: CURRENT NOMINATION ID IS EMPTY")
+                return@launch
             }
 
-            val qualifiedCount = when (firstRound) {
-                Rounds.TOP32 -> 32
-                Rounds.TOP16 -> 16
-                Rounds.TOP8 -> 8
-                Rounds.TOP4 -> 4
-                else -> participants.size
+            val battleInitializationKey = "$eventId:$nominationId"
+
+            if (battleInitializationKey in initializedBattleEventIds) {
+                println("BATTLE ALREADY INITIALIZED: $battleInitializationKey")
+                return@launch
             }
 
-            val qualified = participants
-                .sortedByDescending { it.selectionPoints.values.sum() }
-                .take(qualifiedCount)
+            // Участники только текущей номинации.
+            val nominationParticipants = participants.filter {
+                it.nominationId == nominationId
+            }
+
+            val nominationPreQualified = preQualifiedParticipants?.filter {
+                it.nominationId == nominationId
+            }
+
+            println("START FIRST ROUND")
+            println("EVENT ID = ${event.id}")
+            println("CURRENT NOMINATION = $nominationId")
+            println("EVENT CURRENT ROUND = ${event.currentRound}")
+            println("ALL PARTICIPANTS = ${participants.size}")
+            println("NOMINATION PARTICIPANTS = ${nominationParticipants.size}")
+
+            if (nominationParticipants.size <= 3) {
+                println(
+                    "NOMINATION NOT STARTED: " +
+                            "participants=${nominationParticipants.size}, minimum=5"
+                )
+                return@launch
+            }
+
+            if (
+                nominationPreQualified != null &&
+                nominationPreQualified.size < 2
+            ) {
+                println("NOT ENOUGH PRE-QUALIFIED PARTICIPANTS")
+                return@launch
+            }
+
+            // Первоначальный раунд турнира.
+            val firstRound = Rounds.entries.firstOrNull {
+                it.name == event.firstBattleRound
+            } ?: run {
+                println("UNKNOWN FIRST ROUND: ${event.firstBattleRound}")
+                return@launch
+            }
+
+            if (
+                firstRound !in setOf(
+                    Rounds.TOP32,
+                    Rounds.TOP16,
+                    Rounds.TOP8,
+                    Rounds.TOP4
+                )
+            ) {
+                println("INVALID FIRST BATTLE ROUND: ${firstRound.name}")
+                return@launch
+            }
+
+            val qualifiedCount = firstRound.round
+
+            // Определяем, восстанавливаем ли уже начатый турнир.
+            val isRestoringExistingBattle =
+                event.currentRound.isNotBlank() &&
+                        event.currentRound != Rounds.SELECTION.name &&
+                        event.currentRound != Rounds.SELECTION_TIE_BREAK.name
+
+            val qualified = if (isRestoringExistingBattle) {
+
+                println("RESTORING EXISTING BATTLE")
+                println("SAVED ROUND = ${event.currentRound}")
+
+                val restoredCandidates = nominationParticipants
+                    .filter {
+                        it.battlePoints.containsKey(firstRound.name)
+                    }
+                    .sortedByDescending {
+                        it.selectionPoints.values.sum()
+                    }
+
+                println("RESTORE CANDIDATES:")
+                restoredCandidates.forEach {
+                    println(
+                        "${it.name}: selection=${it.selectionPoints.values.sum()}, " +
+                                "battlePoints=${it.battlePoints[firstRound.name]}"
+                    )
+                }
+
+                if (restoredCandidates.size < qualifiedCount) {
+                    println("RESTORE ERROR: NOT ENOUGH QUALIFIED PARTICIPANTS")
+                    return@launch
+                }
+
+                val restoredQualified = restoredCandidates.take(qualifiedCount)
+
+                println("RESTORED QUALIFIED = ${restoredQualified.size}")
+                println("EXPECTED QUALIFIED = $qualifiedCount")
+                println("RESTORED PARTICIPANTS = ${restoredQualified.map { it.name }}")
+
+                restoredQualified
+
+            } else if (nominationPreQualified != null) {
+
+                nominationPreQualified
+
+            } else {
+
+                // Обычный отбор по баллам.
+                val sortedParticipants = nominationParticipants.sortedByDescending {
+                    it.selectionPoints.values.sum()
+                }
+
+                val boundaryScore = sortedParticipants
+                    .getOrNull(qualifiedCount - 1)
+                    ?.selectionPoints
+                    ?.values
+                    ?.sum()
+                    ?: run {
+                        println("CANNOT DETERMINE QUALIFICATION BOUNDARY")
+                        return@launch
+                    }
+
+                val automaticQualified = sortedParticipants.filter {
+                    it.selectionPoints.values.sum() > boundaryScore
+                }
+
+                val tieBreakParticipants = sortedParticipants.filter {
+                    it.selectionPoints.values.sum() == boundaryScore
+                }
+
+                val availableSlots =
+                    qualifiedCount - automaticQualified.size
+
+                val hasTieBreak =
+                    tieBreakParticipants.size > availableSlots
+
+                if (hasTieBreak) {
+                    battleController.setTieBreak(
+                        participants = tieBreakParticipants,
+                        slots = availableSlots,
+                        automaticQualified = automaticQualified
+                    )
+
+                    println("TIE-BREAK REQUIRED")
+                    return@launch
+                }
+
+                println("BOUNDARY SCORE = $boundaryScore")
+                println("AUTOMATIC QUALIFIED = ${automaticQualified.size}")
+                println("TIE-BREAK PARTICIPANTS = ${tieBreakParticipants.size}")
+                println("TIE-BREAK SLOTS = $availableSlots")
+
+                automaticQualified + tieBreakParticipants
+            }
+
+            if (qualified.size < 2) {
+                println("NOT ENOUGH QUALIFIED PARTICIPANTS")
+                return@launch
+            }
 
             val firstPairs = createFirstBattlePairs(qualified)
 
@@ -561,11 +907,19 @@ class MainViewModel(
                 return@launch
             }
 
-            // Читаем сохранённый раунд.
-            val savedRound = if (event.currentRound.isBlank()) {
+            println("FIRST ROUND = ${firstRound.name}")
+            println("QUALIFIED COUNT = ${qualified.size}")
+            println("FIRST PAIRS COUNT = ${firstPairs.size}")
+            println("FIRST PAIRS = $firstPairs")
+
+            // Определяем сохранённый раунд.
+            val savedRound = if (
+                event.currentRound.isBlank() ||
+                event.currentRound == Rounds.SELECTION.name
+            ) {
                 firstRound
             } else {
-                Rounds.values().firstOrNull {
+                Rounds.entries.firstOrNull {
                     it.name == event.currentRound
                 } ?: run {
                     println("UNKNOWN SAVED ROUND: ${event.currentRound}")
@@ -573,7 +927,7 @@ class MainViewModel(
                 }
             }
 
-            // Восстанавливаем пары и участников финалов.
+            // Восстанавливаем сетку до сохранённого раунда.
             val restored = restoreBattleState(
                 event = event,
                 firstRound = firstRound,
@@ -589,7 +943,7 @@ class MainViewModel(
                 return@launch
             }
 
-            // Обновляем состояние ViewModel.
+            // Обновляем локальное состояние.
             _firstRound.value = firstRound
             _currentRound.value = restored.round
             _currentRoundPairs.value = restored.pairs
@@ -597,7 +951,6 @@ class MainViewModel(
             _bigFinalParticipants.value = restored.bigFinalParticipants
             _littleFinalParticipants.value = restored.littleFinalParticipants
 
-            // Восстанавливаем индекс текущей пары.
             val restoredIndex = event.currentPairIndex.coerceIn(
                 0,
                 (restored.pairs.size - 1).coerceAtLeast(0)
@@ -605,23 +958,146 @@ class MainViewModel(
 
             _currentPairIndex.value = restoredIndex
 
-            // Если это совершенно новый турнир — сохраняем первый раунд.
-            if (event.currentRound.isBlank()) {
+            _currentBattleRound.value =
+                event.currentBattleRound.coerceAtLeast(1)
+
+            // Сохраняем первый раунд только при новом старте.
+            if (
+                event.currentRound.isBlank() ||
+                event.currentRound == Rounds.SELECTION.name
+            ) {
                 setCurrentRound(firstRound.name)
                 setCurrentPairIndex(0)
+
+                _currentBattleRound.value = 1
+                setCurrentBattleRound(1)
+
+                println("SAVED FIRST ROUND TO FIREBASE: ${firstRound.name}")
             }
 
-            initializedBattleEventIds.add(eventId)
+            initializedBattleEventIds.add(battleInitializationKey)
+
+            if (preQualifiedParticipants != null) {
+                clearTieBreak()
+                println("TIE-BREAK CLEARED")
+            }
 
             println("BATTLE RESTORED SUCCESSFULLY")
             println("FIRST ROUND = ${firstRound.name}")
             println("CURRENT ROUND = ${restored.round.name}")
+            println("NOMINATION = $nominationId")
             println("PAIRS COUNT = ${restored.pairs.size}")
             println("PAIR INDEX = $restoredIndex")
             println("BIG FINAL PARTICIPANTS = ${restored.bigFinalParticipants.size}")
             println("LITTLE FINAL PARTICIPANTS = ${restored.littleFinalParticipants.size}")
+
+            onSuccess?.invoke()
         }
     }
+
+
+    fun finishTieBreak(onSuccess: () -> Unit) {
+        viewModelScope.launch {
+
+            val event = currentEvent.first() ?: return@launch
+
+            val tieParticipants = battleController
+                .tieBreakParticipants.value
+
+            val automaticQualified = battleController
+                .tieBreakAutomaticQualified.value
+
+            val slots = battleController.tieBreakSlots.value
+
+            if (tieParticipants.isEmpty() || slots <= 0) {
+                println("INVALID TIE-BREAK DATA")
+                return@launch
+            }
+
+            // Берём только назначенных судей.
+            val judgeIds = getNominationJudgeIds(event)
+
+            if (judgeIds.isEmpty()) {
+                println("NO ASSIGNED JUDGES")
+                return@launch
+            }
+
+            // Получаем актуальные данные участников из события.
+
+            val scoredParticipants = mutableListOf<Pair<EventParticipants, Int>>()
+
+            for (participant in tieParticipants) {
+
+                val actualParticipant = event.participants[participant.userId]
+
+                if (actualParticipant == null) {
+                    println("PARTICIPANT NOT FOUND: ${participant.userId}")
+                    return@launch
+                }
+
+                val judgeScores = actualParticipant.battlePoints[Rounds.SELECTION_TIE_BREAK.name]
+                    ?.get("1")
+                    ?: emptyMap()
+
+                val allJudgesVoted = judgeIds.all { judgeId ->
+                    judgeScores[judgeId] != null
+                }
+
+                if (!allJudgesVoted) {
+                    println("NOT ALL JUDGES VOTED: ${participant.name}")
+                    return@launch
+                }
+
+                val totalScore = judgeIds.sumOf { judgeId ->
+                    judgeScores[judgeId] ?: 0
+                }
+
+                scoredParticipants.add(actualParticipant to totalScore)
+            }
+
+            val sorted = scoredParticipants.sortedByDescending {
+                it.second
+            }
+
+            if (slots > sorted.size) {
+                println("NOT ENOUGH TIE-BREAK PARTICIPANTS")
+                return@launch
+            }
+            // Проверяем ничью на последнем проходном месте.
+            val boundaryScore = sorted[slots - 1].second
+
+            val nextScore = sorted
+                .getOrNull(slots)
+                ?.second
+
+            if (nextScore != null && boundaryScore == nextScore) {
+                println("TIE-BREAK RESULT IS STILL TIED")
+                println("BOUNDARY SCORE = $boundaryScore")
+                println("MANUAL RESOLUTION REQUIRED")
+                return@launch
+            }
+
+            // Выбираем нужное количество победителей.
+            val winners = sorted
+                .take(slots)
+                .map { it.first }
+
+            val qualified = automaticQualified + winners
+
+            println("TIE-BREAK COMPLETED")
+            println("WINNERS = ${winners.map { it.name }}")
+            println("QUALIFIED COUNT = ${qualified.size}")
+
+            // Запускаем существующее формирование сетки,
+            // пропуская повторный расчёт Selection.
+            startFirstRound(
+                participants = qualified,
+                preQualifiedParticipants = qualified,
+                onSuccess = onSuccess
+            )
+        }
+    }
+
 
     private fun restoreBattleState(
         event: EventModel,
@@ -644,9 +1120,14 @@ class MainViewModel(
                 round = round
             )
 
+            if (winners.size + losers.size != pairs.size * 2) {
+                println("RESTORE: ROUND $round IS NOT COMPLETE")
+                return null
+            }
+
             when (round) {
 
-                Rounds.SELECTION -> {
+                Rounds.SELECTION, Rounds.SELECTION_TIE_BREAK -> {
                     return null
                 }
 
@@ -710,36 +1191,180 @@ class MainViewModel(
         )
     }
 
+    val currentRoundFlow: Flow<Rounds?> =
+        combine(
+            eventsController.events,
+            _currentEventId
+        ) { events, eventId ->
+
+            val event = events.firstOrNull { it.id == eventId }
+
+            event?.currentRound
+                ?.let { roundName ->
+                    Rounds.entries.firstOrNull { it.name == roundName }
+                }
+        }.distinctUntilChanged()
+
     private fun calculateRoundResults(
         event: EventModel,
         pairs: List<BattlePair>,
         round: Rounds
     ): Pair<List<EventParticipants>, List<EventParticipants>> {
 
-        val judgeIds = event.judges.keys
-            .map { it.removePrefix("judge_") }
-            .toSet()
+        val judgeIds = getNominationJudgeIds(event)
 
         val winners = mutableListOf<EventParticipants>()
         val losers = mutableListOf<EventParticipants>()
 
-        pairs.forEach { pair ->
+        if (judgeIds.isEmpty()) {
+            return winners to losers
+        }
+
+        val configuredRounds = (
+                event.nominationConfig
+                    [event.currentNominationId]
+                    ?.battleRoundsConfig
+                    ?.get(round.name)
+                    ?: 1
+                ).coerceAtLeast(1)
+
+        for (pair in pairs) {
+
+            println("========== CALCULATE PAIR ==========")
+            println("LEFT ID = ${pair.left.userId}")
+            println("RIGHT ID = ${pair.right.userId}")
+            println("JUDGES = $judgeIds")
+            println("ROUND = ${round.name}")
+            println("CONFIGURED ROUNDS = $configuredRounds")
 
             val left = event.participants[pair.left.userId]
-                ?: return@forEach
-
             val right = event.participants[pair.right.userId]
-                ?: return@forEach
 
-            val leftScore = judgeIds.sumOf { judgeId ->
-                left.battlePoints[round.name]?.get(judgeId) ?: 0
+            if (left == null || right == null) {
+                println("ERROR: PARTICIPANT NOT FOUND")
+                println("LEFT FOUND = ${left != null}")
+                println("RIGHT FOUND = ${right != null}")
+                continue
             }
 
-            val rightScore = judgeIds.sumOf { judgeId ->
-                right.battlePoints[round.name]?.get(judgeId) ?: 0
+            var leftWins = 0
+            var rightWins = 0
+
+            // Количество обязательных танцев
+            val requiredRounds = configuredRounds
+
+            // При настройке 2 сначала проводятся два танца.
+            // Если счёт 1:1, потребуется третий.
+            for (danceRound in 1..requiredRounds) {
+
+                val leftVotes = judgeIds.count { judgeId ->
+
+                    val leftScore = left.battlePoints[round.name]
+                        ?.get(danceRound.toString())
+                        ?.get(judgeId)
+
+                    val rightScore = right.battlePoints[round.name]
+                        ?.get(danceRound.toString())
+                        ?.get(judgeId)
+
+                    leftScore != null &&
+                            rightScore != null &&
+                            leftScore > rightScore
+                }
+
+                val rightVotes = judgeIds.count { judgeId ->
+
+                    val leftScore = left.battlePoints[round.name]
+                        ?.get(danceRound.toString())
+                        ?.get(judgeId)
+
+                    val rightScore = right.battlePoints[round.name]
+                        ?.get(danceRound.toString())
+                        ?.get(judgeId)
+
+                    leftScore != null &&
+                            rightScore != null &&
+                            rightScore > leftScore
+                }
+
+                println(
+                    "DANCE $danceRound: LEFT VOTES = $leftVotes, " +
+                            "RIGHT VOTES = $rightVotes, " +
+                            "EXPECTED = ${judgeIds.size}"
+                )
+
+                // Все судьи должны проголосовать
+                if (leftVotes + rightVotes != judgeIds.size) {
+                    println("ERROR: INCOMPLETE DANCE ROUND $danceRound")
+
+                    judgeIds.forEach { judgeId ->
+                        println(
+                            "JUDGE $judgeId: " +
+                                    "LEFT = ${left.battlePoints[round.name]
+                                        ?.get(danceRound.toString())?.get(judgeId)}, " +
+                                    "RIGHT = ${right.battlePoints[round.name]
+                                        ?.get(danceRound.toString())?.get(judgeId)}"
+                        )
+                    }
+
+                    break
+                }
+
+                if (leftVotes > judgeIds.size / 2) {
+                    leftWins++
+                } else {
+                    rightWins++
+                }
             }
 
-            if (leftScore >= rightScore) {
+            // Проверяем, завершены ли обязательные танцы
+            val completedInitialRounds = leftWins + rightWins
+
+            if (completedInitialRounds != requiredRounds) {
+                continue
+            }
+
+            // Тай-брейк только при настройке двух танцев
+            if (configuredRounds == 2 && leftWins == rightWins) {
+
+                val danceRound = "3"
+
+                var leftVotes = 0
+                var rightVotes = 0
+
+                for (judgeId in judgeIds) {
+
+                    val leftScore = left.battlePoints[round.name]
+                        ?.get(danceRound)
+                        ?.get(judgeId)
+
+                    val rightScore = right.battlePoints[round.name]
+                        ?.get(danceRound)
+                        ?.get(judgeId)
+
+                    if (leftScore == null || rightScore == null) {
+                        break
+                    }
+
+                    if (leftScore > rightScore) {
+                        leftVotes++
+                    } else {
+                        rightVotes++
+                    }
+                }
+
+                if (leftVotes + rightVotes != judgeIds.size) {
+                    continue
+                }
+
+                if (leftVotes > judgeIds.size / 2) {
+                    leftWins++
+                } else {
+                    rightWins++
+                }
+            }
+
+            if (leftWins > rightWins) {
                 winners.add(left)
                 losers.add(right)
             } else {
@@ -755,6 +1380,18 @@ class MainViewModel(
         event: EventModel,
         round: Rounds
     ): Pair<List<EventParticipants>, List<EventParticipants>> {
+
+        println("========== GET ROUND RESULTS ==========")
+        println("ROUND = $round")
+        println("EVENT PARTICIPANTS KEYS = ${event.participants.keys}")
+        println("PAIRS COUNT = ${_currentRoundPairs.value.size}")
+
+        _currentRoundPairs.value.forEachIndexed { index, pair ->
+            println("PAIR $index LEFT ID = ${pair.left.userId}")
+            println("PAIR $index RIGHT ID = ${pair.right.userId}")
+            println("LEFT EXISTS = ${event.participants.containsKey(pair.left.userId)}")
+            println("RIGHT EXISTS = ${event.participants.containsKey(pair.right.userId)}")
+        }
 
         return calculateRoundResults(
             event = event,
@@ -772,6 +1409,15 @@ class MainViewModel(
                 event = event,
                 round = currentRound
             )
+
+            val expectedParticipants = _currentRoundPairs.value.size * 2
+
+            if (winners.size + losers.size != expectedParticipants) {
+                println("ERROR: Не все пары завершили раунд $currentRound")
+                println("EXPECTED PARTICIPANTS = $expectedParticipants")
+                println("PROCESSED PARTICIPANTS = ${winners.size + losers.size}")
+                return@launch
+            }
 
             println("BUILD NEXT ROUND")
             println("ROUND = $currentRound")
@@ -827,6 +1473,9 @@ class MainViewModel(
                     _currentRound.value = nextRound
                     setCurrentRound(nextRound.name)
 
+                    _currentBattleRound.value = 1
+                    setCurrentBattleRound(1)
+
                     _battleResults.clear()
 
                     println("ROUND SUCCESSFULLY STARTED = ${nextRound.name}")
@@ -844,6 +1493,9 @@ class MainViewModel(
 
                     _currentRound.value = Rounds.LITTLE_FINAL
                     setCurrentRound(Rounds.LITTLE_FINAL.name)
+
+                    _currentBattleRound.value = 1
+                    setCurrentBattleRound(1)
 
                     _currentRoundPairs.value = createBattlePairs(losers)
 
@@ -875,6 +1527,9 @@ class MainViewModel(
                     _currentRound.value = Rounds.BIG_FINAL
                     setCurrentRound(Rounds.BIG_FINAL.name)
 
+                    _currentBattleRound.value = 1
+                    setCurrentBattleRound(1)
+
                     _currentRoundPairs.value =
                         createBattlePairs(bigFinalParticipants)
 
@@ -904,6 +1559,10 @@ class MainViewModel(
                     finishEvent(firstPlace, secondPlace)
                 }
 
+                Rounds.SELECTION_TIE_BREAK -> {
+
+                }
+
                 Rounds.SELECTION -> {
                     println("SELECTION is not a battle round")
                     return@launch
@@ -919,20 +1578,56 @@ class MainViewModel(
         if (event.id != eventId) return
 
         // Первичная инициализация должна завершиться раньше синхронизации.
-        if (eventId !in initializedBattleEventIds) return
+        val initializationKey = "$eventId:${event.currentNominationId}"
 
-        val targetRound = Rounds.values().firstOrNull {
+        println("========== SYNC DEBUG ==========")
+        println("EVENT ID: $eventId")
+        println("NOMINATION: ${event.currentNominationId}")
+        println("INITIALIZATION KEY: $initializationKey")
+        println("INITIALIZED: ${initializationKey in initializedBattleEventIds}")
+        println("FIREBASE ROUND: ${event.currentRound}")
+        println("LOCAL ROUND: ${_currentRound.value}")
+        println("LOCAL PAIRS: ${_currentRoundPairs.value.size}")
+        println("PARTICIPANTS: ${event.participants.size}")
+        println(
+            "NOMINATION PARTICIPANTS: ${
+                event.participants.values.count {
+                    it.nominationId == event.currentNominationId
+                }
+            }"
+        )
+        println("================================")
+        if (initializationKey !in initializedBattleEventIds) return
+
+        val targetRound = Rounds.entries.firstOrNull {
             it.name == event.currentRound
         } ?: return
 
+// Финальный баттл уже завершён — не восстанавливаем его пары
+// при обновлении protocolUrl и других полей события.
+        if (
+            targetRound == Rounds.BIG_FINAL &&
+            _currentRound.value == Rounds.BIG_FINAL &&
+            _currentRoundPairs.value.isEmpty() &&
+            _winner.value != null
+        ) {
+            println("SYNC SKIPPED: BIG_FINAL ALREADY FINISHED")
+            return
+        }
+
         // Если раунд не изменился, обновляем только индекс пары.
-        if (targetRound == _currentRound.value) {
+        if (
+            targetRound == _currentRound.value &&
+            _currentRoundPairs.value.isNotEmpty()
+        ) {
             val newIndex = event.currentPairIndex.coerceIn(
                 0,
                 (_currentRoundPairs.value.size - 1).coerceAtLeast(0)
             )
 
             _currentPairIndex.value = newIndex
+            _currentBattleRound.value = event.currentBattleRound.coerceAtLeast(1)
+
             return
         }
 
@@ -951,6 +1646,9 @@ class MainViewModel(
         }
 
         val qualified = event.participants.values
+            .filter {
+                it.nominationId == event.currentNominationId
+            }
             .sortedByDescending {
                 it.selectionPoints.values.sum()
             }
@@ -987,6 +1685,7 @@ class MainViewModel(
         )
 
         _currentRound.value = restored.round
+        _currentBattleRound.value = event.currentBattleRound.coerceAtLeast(1)
 
         println("SYNC SUCCESS")
         println("ROUND: ${restored.round}")
@@ -1103,9 +1802,13 @@ class MainViewModel(
                             roundPriority[it] ?: 0
                         }
 
-                    participant.battlePoints[lastRound]
-                        ?.values
-                        ?.sum() ?: 0
+                    lastRound?.let { stage ->
+                        participant.battlePoints[stage]
+                            ?.values
+                            ?.sumOf { danceRoundScores ->
+                                danceRoundScores.values.sum()
+                            }
+                    } ?: 0
                 }
             )
 
@@ -1183,6 +1886,7 @@ class MainViewModel(
 
                 eventsUseCases.setProtocolUrl.setProtocol(
                     eventId = event.id,
+                    nominationId = event.currentNominationId,
                     protocolUrl = protocolUrl
                 )
 
@@ -1201,19 +1905,6 @@ class MainViewModel(
     private val _userAvatarOnLoading: MutableStateFlow<Boolean> = MutableStateFlow(false)
     val userAvatarOnLoading: StateFlow<Boolean> = _userAvatarOnLoading
 
-    private val _screenWidth = MutableStateFlow(379)
-    val screenWidth: StateFlow<Int> = _screenWidth
-
-    fun setScreenWidth(width: Int) {
-        _screenWidth.value = width
-    }
-
-    private val _screenHeight = MutableStateFlow(640)
-    val screenHeight: StateFlow<Int> = _screenHeight
-
-    fun setScreenHeight(height: Int) {
-        _screenHeight.value = height
-    }
 
     var elementTabPosition by mutableStateOf(0)
 
@@ -1267,11 +1958,36 @@ class MainViewModel(
         judgesController
     )
 
+    private val restoreRequestedEventIds = mutableSetOf<String>()
+
     init {
         loadData()
+
         viewModelScope.launch {
             currentEvent.collect { event ->
-                if (event != null) {
+                if (event == null) return@collect
+
+                val initializationKey =
+                    "${event.id}:${event.currentNominationId}"
+
+                println("========== INIT COLLECT ==========")
+                println("EVENT: ${event.id}")
+                println("ROUND: ${event.currentRound}")
+                println("NOMINATION: ${event.currentNominationId}")
+                println("INITIALIZED: ${initializationKey in initializedBattleEventIds}")
+
+                if (
+                    event.currentRound.isNotBlank() &&
+                    event.currentRound != Rounds.SELECTION.name &&
+                    initializationKey !in initializedBattleEventIds &&
+                    restoreRequestedEventIds.add(initializationKey)
+                ) {
+                    println("RESTORE BATTLE AFTER APP START")
+
+                    startFirstRound(
+                        participants = event.participants.values.toList()
+                    )
+                } else {
                     syncBattleState(event)
                 }
             }

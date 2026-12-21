@@ -49,12 +49,6 @@ fun AdminRoute(
             currentDestination.title
         },
 
-        isBackEnabled = if (isEvents) {
-            true
-        } else {
-            currentDestination != AdminDestination.Home
-        },
-
         onBack = {
             if (isEvents) {
                 when (eventsDestination) {
@@ -67,7 +61,7 @@ fun AdminRoute(
                     }
 
                     EventsDestination.Battle -> {
-                        eventsDestination = EventsDestination.Selection
+                        eventsDestination = EventsDestination.Events
                     }
                 }
             } else {

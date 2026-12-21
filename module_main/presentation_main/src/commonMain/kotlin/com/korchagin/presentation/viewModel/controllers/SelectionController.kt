@@ -41,32 +41,36 @@ class SelectionController(
         eventList.firstOrNull { it.id == currentId }
     }.distinctUntilChanged()
 
+    // Участники только текущей номинации
+    private fun getNominationParticipants(
+        event: EventModel?
+    ): List<EventParticipants> {
+        if (event == null || event.currentNominationId.isBlank()) {
+            return emptyList()
+        }
+
+        return event.participants.values
+            .filter { it.nominationId == event.currentNominationId }
+            .sortedBy { it.selectionOrder }
+    }
+
     // Участники текущего события
     val currentEventParticipants: StateFlow<List<EventParticipants>> =
         currentEventFlow
-            .map { event ->
-                event?.participants?.values?.toList() ?: emptyList()
-            }
+            .map { event -> getNominationParticipants(event) }
             .stateIn(
                 scope = scope,
                 started = SharingStarted.Eagerly,
                 initialValue = emptyList()
             )
 
-    // Текущая группа отбора
     val currentSelectionGroup =
         currentEvent
             .map { event ->
-                val participants = event
-                    ?.participants
-                    ?.values
-                    ?.toList()
-                    ?: emptyList()
-
+                val participants = getNominationParticipants(event)
                 val groupNumber = event?.currentSelectionGroup ?: 0
 
                 participants
-                    .sortedBy { it.selectionOrder }
                     .chunked(4)
                     .getOrNull(groupNumber)
                     ?: emptyList()
@@ -76,13 +80,8 @@ class SelectionController(
     val allSelectionGroups =
         currentEvent
             .map { event ->
-                val participants = event
-                    ?.participants
-                    ?.values
-                    ?.sortedBy { it.selectionOrder }
-                    ?: emptyList()
-
-                participants.chunked(4)
+                getNominationParticipants(event)
+                    .chunked(4)
             }
 
     // Последняя ли группа
@@ -92,9 +91,10 @@ class SelectionController(
                 false
             } else {
                 val totalGroups =
-                    (event.participants.size + 3) / 4
+                    (getNominationParticipants(event).size + 3) / 4
 
-                event.currentSelectionGroup >= totalGroups - 1
+                totalGroups > 0 &&
+                        event.currentSelectionGroup >= totalGroups - 1
             }
         }
 
@@ -106,17 +106,21 @@ class SelectionController(
                 return@map false
             }
 
-            val judgeIds = event.judges.keys
-                .map { it.removePrefix("judge_") }
-                .toSet()
+            val judgeIds = getNominationJudgeIds(event)
 
             println("========== SELECTION DEBUG ==========")
             println("Event: ${event.title}")
-            println("Judges raw: ${event.judges.keys}")
+            println("Judges raw: ${event.nominationConfig[event.currentNominationId]?.judges}")
             println("Judge IDs: $judgeIds")
             println("Participants count: ${event.participants.size}")
 
-            val result = event.participants.values.all { participant ->
+            val participants = getNominationParticipants(event)
+
+            println("Current nomination: ${event.currentNominationId}")
+            println("Nomination participants count: ${participants.size}")
+
+            val result = participants.isNotEmpty() &&
+                    participants.all { participant ->
                 val complete = participant.isComplete(judgeIds)
 
                 if (!complete) {
@@ -144,24 +148,6 @@ class SelectionController(
             result
         }
         .distinctUntilChanged()
-
-    // Все ли участники получили оценки от всех судей
-    val isSelectionFinished = currentEvent.map { event ->
-        if (event == null) {
-            false
-        } else {
-            val judgeIds = event.judges.keys
-                .map { it.removePrefix("judge_") }
-                .toSet()
-
-            judgeIds.isNotEmpty() &&
-                    event.participants.values.all { participant ->
-                        judgeIds.all { judgeId ->
-                            participant.selectionPoints[judgeId]?.let { it > 0 } == true
-                        }
-                    }
-        }
-    }
 
     // Завершено ли голосование за текущую группу
     val isCurrentSelectionGroupComplete =
@@ -250,21 +236,28 @@ class SelectionController(
     }
 
     // Отправка результатов отбора
-    fun sendSelectionResult() {
-        val judgeId = selectedJudge.value?.id ?: return
-        val eventId = currentEventId.value ?: return
+    suspend fun sendSelectionResult(): Boolean {
+        val judgeId = selectedJudge.value?.id ?: return false
+        val eventId = currentEventId.value ?: return false
 
         val event = events.value
             .firstOrNull { it.id == eventId }
-            ?: return
+            ?: return false
 
-        val group = event.participants.values
-            .sortedBy { it.selectionOrder }
+        val group = getNominationParticipants(event)
             .chunked(4)
             .getOrNull(event.currentSelectionGroup)
-            ?: return
+            ?: return false
 
-        scope.launch {
+        if (group.isEmpty()) return false
+
+        // Проверяем, что у каждого участника есть оценка
+        if (group.any { (it.selectionPoints[judgeId] ?: 0.0) <= 0.0 }) {
+            println("❌ Не все участники группы получили оценки")
+            return false
+        }
+
+        return try {
             selectionUseCase.setSelectionResult.setSelectionResults(
                 usersList = group.map { it.userId },
                 pointsList = group.map {
@@ -273,6 +266,22 @@ class SelectionController(
                 eventId = eventId,
                 judgeId = judgeId
             )
+
+            println("✅ Selection results saved: group=${event.currentSelectionGroup}")
+            true
+        } catch (e: Exception) {
+            println("❌ Failed to save selection results: ${e.message}")
+            false
         }
+    }
+
+    private fun getNominationJudgeIds(event: EventModel): Set<String> {
+        return event.nominationConfig[event.currentNominationId]
+            ?.judges
+            ?.filterValues { it }
+            ?.keys
+            ?.map { it.removePrefix("judge_") }
+            ?.toSet()
+            ?: emptySet()
     }
 }

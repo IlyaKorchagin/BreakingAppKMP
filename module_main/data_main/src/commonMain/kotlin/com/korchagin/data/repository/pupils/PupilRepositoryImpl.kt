@@ -1,10 +1,10 @@
 package com.korchagin.data.repository.pupils
 
 import com.korchagin.data.models.UserEntry
+import com.korchagin.module_common.Gender
 import com.korchagin.module_common.Response
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.database.database
-import dev.gitlive.firebase.storage.storage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
@@ -14,8 +14,6 @@ class PupilRepositoryImpl : PupilRepository {
     private val pupilsDB by lazy {
         Firebase.database.reference("Pupils")
     }
-
-    private val fireStorage = Firebase.storage
 
     override fun getUsers(): Flow<List<UserEntry>> = channelFlow {
         pupilsDB.valueEvents.collect { pupil ->
@@ -65,6 +63,7 @@ class PupilRepositoryImpl : PupilRepository {
                 avatar = "",
                 authUid = authUid,
                 born = "",
+                gender = Gender.NOTHING,
                 breaking_start = "",
                 country = "",
                 coach = coach.joinToString(", "),

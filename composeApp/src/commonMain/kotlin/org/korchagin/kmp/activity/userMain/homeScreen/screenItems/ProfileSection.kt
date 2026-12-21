@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,7 +44,8 @@ fun ProfileSection(
     curPupil: PupilModel,
     selectedTabIndex: Int,
     modifier: Modifier = Modifier
-) {    val infiniteTransition = rememberInfiniteTransition()
+) {
+    val infiniteTransition = rememberInfiniteTransition()
     val rotationValue = infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
@@ -77,42 +78,50 @@ fun ProfileSection(
             val avatarBorderColor = setAvatarBorder(curPupil)
             Column(verticalArrangement = Arrangement.Center) {
                 //  ImageBorderAnimation(curPupil = curPupil, viewModel = viewModel)
+                val avatarSize = 112.dp
+
                 if (curPupil.avatar.isEmpty()) {
                     Image(
                         painter = painterResource(Res.drawable.people),
-                        contentDescription = null,
+                        contentDescription = "Аватар пользователя",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.width(64.dp).aspectRatio(1.0f)
+                        modifier = Modifier
+                            .size(avatarSize)
                             .clip(CircleShape)
                             .border(3.dp, Color.Gray, CircleShape)
                     )
                 } else {
                     AsyncImage(
                         model = curPupil.avatar,
-                        contentDescription = null,
+                        contentDescription = "Аватар пользователя",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.width(88.dp).aspectRatio(1.0f)
+                        modifier = Modifier
+                            .size(avatarSize)
                             .clip(CircleShape)
                             .drawBehind {
                                 rotate(rotationValue.value) {
                                     drawCircle(
-                                        Brush.horizontalGradient(
-                                            avatarBorderColor
-                                        ), style = Stroke(10f)
+                                        Brush.horizontalGradient(avatarBorderColor),
+                                        style = Stroke(10f)
                                     )
                                 }
                             }
-                            .border(1.dp, LocalAppColors.current.silver, CircleShape)
+                            .border(
+                                1.dp,
+                                LocalAppColors.current.silver,
+                                CircleShape
+                            )
                             .background(
                                 ShimmerBrush(
                                     targetValue = 1300f,
                                     showShimmer = showShimmer.value
                                 )
                             ),
-                        onSuccess = { showShimmer.value = false }
+                        onSuccess = {
+                            showShimmer.value = false
+                        }
                     )
                 }
-
             }
 
             Spacer(modifier = Modifier.width(8.dp))

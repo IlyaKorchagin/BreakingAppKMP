@@ -95,6 +95,7 @@ fun HomeScreen(
         is HomeUiState.Content -> {
 
             CollapsibleProfile(
+                modifier = Modifier.fillMaxSize(),
                 profileHeight = 150.dp,
 
                 header = { modifier ->

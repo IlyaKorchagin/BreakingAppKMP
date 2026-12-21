@@ -38,45 +38,63 @@ class JudgeRepositoryImpl : JudgeRepository {
         judge: JudgeEntry,
         event: EventEntry
     ): Boolean {
+
+        val nominationId = event.currentNominationId
+
+        if (nominationId.isBlank()) return false
+
         val judgeKey = "judge_${judge.id}"
 
-        val eventRef = eventsDB.child(event.title)
+        val judgeRef = eventsDB.child(event.title)
+            .child("nominationConfig")
+            .child(nominationId)
             .child("judges")
             .child(judgeKey)
 
-        val snapshot = eventRef.valueEvents.first()
+        val snapshot = judgeRef.valueEvents.first()
 
         if (snapshot.value != null) {
             return false
         }
 
-        eventRef.setValue(true)
-
-        return true
+        return try {
+            judgeRef.setValue(true)
+            true
+        } catch (e: Exception) {
+            println("Ошибка назначения судьи: ${e.message}")
+            false
+        }
     }
 
     override suspend fun judgeUnregister(
         judge: JudgeEntry,
         event: EventEntry
     ): Boolean {
+
+        val nominationId = event.currentNominationId
+
+        if (nominationId.isBlank()) return false
+
         val judgeKey = "judge_${judge.id}"
 
-        val eventRef = eventsDB.child(event.title)
+        val judgeRef = eventsDB.child(event.title)
+            .child("nominationConfig")
+            .child(nominationId)
             .child("judges")
             .child(judgeKey)
 
-        val snapshot = eventRef.valueEvents.first()
+        val snapshot = judgeRef.valueEvents.first()
 
         if (snapshot.value == null) {
-            println("⚠ Пользователь не был зарегистрирован")
+            println("Судья не назначен на эту номинацию")
             return false
         }
 
         return try {
-            eventRef.removeValue()
+            judgeRef.removeValue()
             true
         } catch (e: Exception) {
-            println("❌ Ошибка при удалении из Firebase: ${e.message}")
+            println("Ошибка удаления судьи: ${e.message}")
             false
         }
     }

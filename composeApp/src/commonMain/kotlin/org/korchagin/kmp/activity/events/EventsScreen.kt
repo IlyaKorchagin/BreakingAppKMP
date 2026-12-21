@@ -1,9 +1,9 @@
 package org.korchagin.kmp.activity.events
 
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,9 +14,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,12 +59,16 @@ fun EventsScreen(
     val scope = rememberCoroutineScope()
     val colors = LocalAppColors.current
     val openProtocol = rememberProtocolOpener()
+    var nominationErrors by remember {
+        mutableStateOf<Map<String, String>>(emptyMap())
+    }
+
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+        contentPadding = PaddingValues(
             top = 12.dp,
             bottom = 90.dp
         ),
@@ -73,25 +79,80 @@ fun EventsScreen(
             key = { it.id }
         ) { event ->
 
-            println("EVENT JUDGES - ${event.judges}")
+            LaunchedEffect(event.id, event.currentNominationId) {
+                nominationErrors = nominationErrors - event.id
+            }
 
-            // Состояние выбора судьи отдельно для каждого события
+            println("EVENT JUDGES - ${event.nominationConfig[event.currentNominationId]?.judges}")
+
             var selectedJudge by remember(event.id) {
                 mutableStateOf<JudgeModel?>(null)
             }
 
-            val isRegistered = event.participants.values.any {
-                it.userId == pupil.id
+            val currentNomination = event.nominationConfig[event.currentNominationId]
+
+            val pupilAge = remember(pupil.born, event.data) {
+                val birthYear = pupil.born
+                    .substringAfterLast(" ")
+                    .toIntOrNull()
+
+                val eventYear = event.data
+                    .substringAfterLast(".")
+                    .toIntOrNull()
+
+                if (birthYear != null && eventYear != null) {
+                    eventYear - birthYear
+                } else {
+                    null
+                }
             }
+
+            val isEligibleForNomination = currentNomination?.let { nomination ->
+                val ageMatches = pupilAge != null &&
+                        pupilAge in nomination.minAge..nomination.maxAge
+
+                val genderMatches = nomination.gender == null ||
+                        nomination.gender == pupil.gender
+
+                ageMatches && genderMatches
+            } ?: false
+
+            // Все готовые протоколы
+            val readyProtocols = event.protocolUrls.filterValues {
+                it.isNotBlank()
+            }
+
+            // Протокол текущей номинации
+            val protocolUrl = event.protocolUrls[event.currentNominationId].orEmpty()
+
+            // Судьи текущей номинации
+            val nominationConfig =
+                event.nominationConfig[event.currentNominationId]
+
+            val nominationJudges = nominationConfig?.judges.orEmpty()
+            val judgesCount = nominationConfig?.judgesCount ?: 0
+
+            val assignedJudgesCount =
+                nominationJudges.count { it.value }
+
+            val isJudgesCountCorrect =
+                judgesCount > 0 && assignedJudgesCount == judgesCount
+
+            val isJudgeRegistered =
+                selectedJudge?.let {
+                    nominationJudges["judge_${it.id}"] == true
+                } == true
+
+            val canRegisterJudge =
+                isJudgeRegistered || assignedJudgesCount < judgesCount
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = colors.defaultBackground.copy(alpha = 0.75f)
-                ),
-
-                ) {
+                )
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -119,41 +180,80 @@ fun EventsScreen(
                             color = colors.textDefault.copy(alpha = 0.7f)
                         )
                     }
-                    val isJudgesCountCorrect = event.judges.size >= event.judgesCount
 
-                    val isJudgeRegistered =
-                        selectedJudge?.let { "judge_${it.id}" in event.judges } == true
-                    val canRegisterJudge = isJudgeRegistered || !isJudgesCountCorrect
-
-                    val protocolUrl = event.protocolUrl
-
-                    if (protocolUrl.isNotBlank()) {
-                        // Протокол уже сформирован
-                        OutlinedButton(
-                            onClick = {
-                                openProtocol(protocolUrl)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.5.dp, colors.mainGreen)
+                    // Все готовые протоколы
+                    if (readyProtocols.isNotEmpty()) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "Посмотреть протокол",
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.mainGreen
+                                text = "Готовые протоколы",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textDefault
                             )
-                        }
-                    } else {
-                        // Протокола ещё нет — показываем переход к баттлу
-                        val startBattle = (isAdmin &&
-                                isJudgesCountCorrect &&
-                                isJudgeRegistered) ||
-                                (!isAdmin && isJudgesCountCorrect)
 
+                            readyProtocols.forEach { (nominationId, url) ->
+                                OutlinedButton(
+                                    onClick = {
+                                        openProtocol(url)
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        colors.mainGreen
+                                    )
+                                ) {
+                                    Text(
+                                        text = "Номинация $nominationId",
+                                        color = colors.mainGreen,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (readyProtocols.isNotEmpty()) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 6.dp),
+                            color = colors.textDefault.copy(alpha = 0.15f)
+                        )
+                    }
+
+                    // Если текущая номинация ещё не завершена
+                    if (protocolUrl.isBlank()) {
+
+                        // Проверка возможности запуска баттла
+                        val startBattle = if (isAdmin) {
+                            isJudgesCountCorrect &&
+                                    isJudgeRegistered &&
+                                    event.currentNominationId.isNotBlank()
+                        } else {
+                            event.currentNominationId.isNotBlank() &&
+                                    isEligibleForNomination
+                        }
+
+
+                        // Запуск баттла
                         Button(
                             enabled = startBattle,
                             onClick = {
                                 scope.launch {
+                                    val nominationParticipants = event.participants.values
+                                        .filter { it.nominationId == event.currentNominationId }
+
+                                    if (nominationParticipants.size <= 4) {
+                                        nominationErrors = nominationErrors + (
+                                                event.id to
+                                                        "Недостаточно участников. Для проведения номинации необходимо минимум 5 человек."
+                                                )
+                                        return@launch
+                                    }
+
+                                    nominationErrors = nominationErrors - event.id
+
                                     mainViewModel.setCurrentEvent(event.id)
                                     onEventClick()
                                 }
@@ -165,128 +265,181 @@ fun EventsScreen(
                             )
                         ) {
                             Text(
-                                text = if (isAdmin) "Начать баттл" else "Сетка баттлов",
+                                text = if (isAdmin) {
+                                    "Начать баттл: ${event.currentNominationId}"
+                                } else {
+                                    "Сетка баттлов: ${event.currentNominationId}"
+                                },
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
-                    }
 
-
-                    if (!isAdmin && event.protocolUrl.isBlank()) {
-                        // Регистрация участника
-                        OutlinedButton(
-                            onClick = {
-                                scope.launch {
-                                    if (isRegistered) {
-                                        mainViewModel.unregisterToEvent(event)
-                                    } else {
-                                        mainViewModel.registerToEvent(event)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(
-                                width = 1.5.dp,
-                                color = if (isRegistered) {
-                                    colors.dislikeColor
-                                } else {
-                                    colors.mainGreen
-                                }
-                            )
-                        ) {
+                        nominationErrors[event.id]?.let { message ->
                             Text(
-                                text = if (isRegistered) {
-                                    "Отменить регистрацию"
-                                } else {
-                                    "Зарегистрироваться"
-                                },
-                                color = if (isRegistered) {
-                                    colors.dislikeColor
-                                } else {
-                                    colors.mainGreen
-                                },
-                                fontWeight = FontWeight.SemiBold
+                                text = message,
+                                color = Color.Red,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(top = 8.dp)
                             )
                         }
-                    }
-                    if (isAdmin && event.protocolUrl.isBlank()) {
-                        // Разделитель блока судей
 
-                        Text(
-                            text = buildAnnotatedString {
-                                withStyle(
-                                    SpanStyle(fontWeight = FontWeight.Bold)
-                                ) {
-                                    append("Судьи ")
-                                }
+                        val registeredParticipant = event.participants.values.firstOrNull {
+                            it.userId == pupil.id
+                        }
 
-                                withStyle(
-                                    SpanStyle(
-                                        fontWeight = FontWeight.Normal,
-                                        color = if (isJudgesCountCorrect) {
-                                            colors.mainGreen
-                                        } else {
-                                            colors.dislikeColor
-                                        }
-                                    )
-                                ) {
-                                    append("(Назначено: ${event.judges.size} из ${event.judgesCount})")
-                                }
-                            },
-                            fontSize = 15.sp,
-                            color = colors.textDefault
-                        )
+                        val isRegistered = registeredParticipant != null
 
-                        MaterialSingleDropdown(
-                            items = judgesList,
-                            selectedItem = selectedJudge,
-                            onItemSelected = {
-                                selectedJudge = it
-                                mainViewModel.setJudge(it)
-                            },
-                            label = "Выберите судью"
-                        )
+                        val registeredNominationId = registeredParticipant?.nominationId
 
+                        val hasProtocol = registeredNominationId
+                            ?.let { event.protocolUrls[it] }
+                            .isNullOrBlank()
+                            .not()
 
-                        if (selectedJudge != null) {
+                        // Регистрация участника
+                        if (!isAdmin && !hasProtocol) {
                             OutlinedButton(
                                 onClick = {
                                     scope.launch {
-                                        val judge = selectedJudge ?: return@launch
-
-                                        if (isJudgeRegistered) {
-                                            mainViewModel.unregisterJudgeFromEvent(event, judge)
-                                        } else if (!isJudgesCountCorrect) {
-                                            mainViewModel.registerJudgeToEvent(event, judge)
+                                        if (isRegistered) {
+                                            mainViewModel.unregisterToEvent(event)
+                                        } else {
+                                            if (!isEligibleForNomination) return@launch
+                                            mainViewModel.registerToEvent(event)
                                         }
                                     }
                                 },
-                                enabled = canRegisterJudge,
+                                enabled = isRegistered || isEligibleForNomination,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(
                                     width = 1.5.dp,
-                                    color = when {
-                                        isJudgeRegistered -> colors.dislikeColor
-                                        isJudgesCountCorrect -> Color.Gray
-                                        else -> colors.mainGreen
+                                    color = if (isRegistered) {
+                                        colors.dislikeColor
+                                    } else {
+                                        colors.mainGreen
                                     }
                                 )
                             ) {
                                 Text(
-                                    text = when {
-                                        isJudgeRegistered -> "Убрать судью"
-                                        isJudgesCountCorrect -> "Мест для судей нет"
-                                        else -> "Назначить судьёй"
+                                    text = if (isRegistered) {
+                                        "Отменить регистрацию"
+                                    } else {
+                                        "Зарегистрироваться"
                                     },
-                                    color = when {
-                                        isJudgeRegistered -> colors.dislikeColor
-                                        isJudgesCountCorrect -> Color.Gray
-                                        else -> colors.mainGreen
+                                    color = if (isRegistered) {
+                                        colors.dislikeColor
+                                    } else {
+                                        colors.mainGreen
                                     },
                                     fontWeight = FontWeight.SemiBold
                                 )
+                            }
+                        }
+
+                        // Назначение судей
+                        if (isAdmin) {
+                            Text(
+                                text = buildAnnotatedString {
+                                    withStyle(
+                                        SpanStyle(
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    ) {
+                                        append("Судьи — ${nominationConfig?.title.orEmpty()} ")
+                                    }
+
+                                    withStyle(
+                                        SpanStyle(
+                                            fontWeight = FontWeight.Normal,
+                                            color = if (isJudgesCountCorrect) {
+                                                colors.mainGreen
+                                            } else {
+                                                colors.dislikeColor
+                                            }
+                                        )
+                                    ) {
+                                        append(
+                                            "(Назначено: $assignedJudgesCount из $judgesCount)"
+                                        )
+                                    }
+                                },
+                                fontSize = 15.sp,
+                                color = colors.textDefault
+                            )
+
+                            MaterialSingleDropdown(
+                                items = judgesList,
+                                selectedItem = selectedJudge,
+                                onItemSelected = {
+                                    selectedJudge = it
+                                    mainViewModel.setJudge(it)
+                                },
+                                label = "Выберите судью"
+                            )
+
+                            if (selectedJudge != null) {
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            val judge = selectedJudge
+                                                ?: return@launch
+
+                                            if (isJudgeRegistered) {
+                                                mainViewModel.unregisterJudgeFromEvent(
+                                                    event,
+                                                    judge
+                                                )
+                                            } else if (assignedJudgesCount < judgesCount) {
+                                                mainViewModel.registerJudgeToEvent(
+                                                    event,
+                                                    judge
+                                                )
+                                            }
+                                        }
+                                    },
+                                    enabled = canRegisterJudge,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(
+                                        width = 1.5.dp,
+                                        color = when {
+                                            isJudgeRegistered ->
+                                                colors.dislikeColor
+
+                                            isJudgesCountCorrect ->
+                                                Color.Gray
+
+                                            else ->
+                                                colors.mainGreen
+                                        }
+                                    )
+                                ) {
+                                    Text(
+                                        text = when {
+                                            isJudgeRegistered ->
+                                                "Убрать судью"
+
+                                            isJudgesCountCorrect ->
+                                                "Мест для судей нет"
+
+                                            else ->
+                                                "Назначить судьёй"
+                                        },
+                                        color = when {
+                                            isJudgeRegistered ->
+                                                colors.dislikeColor
+
+                                            isJudgesCountCorrect ->
+                                                Color.Gray
+
+                                            else ->
+                                                colors.mainGreen
+                                        },
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
                         }
                     }
@@ -295,6 +448,3 @@ fun EventsScreen(
         }
     }
 }
-
-
-

@@ -40,6 +40,20 @@ class BattleRepositoryImpl(
                 return null
             }
 
+            if (event.currentNominationId.isBlank()) {
+                println("PROTOCOL ERROR: Current nomination ID is empty")
+                return null
+            }
+
+            val nominationParticipants = participants.filter {
+                it.nominationId == event.currentNominationId
+            }
+
+            if (nominationParticipants.isEmpty()) {
+                println("PROTOCOL ERROR: No participants in nomination ${event.currentNominationId}")
+                return null
+            }
+
             val judgesById = judges.associateBy {
                 it.id.removePrefix("judge_")
             }
@@ -58,12 +72,15 @@ class BattleRepositoryImpl(
                 put("event_id", event.id)
                 put("event_name", event.title)
 
+                // Поля номинации на верхнем уровне JSON
+                put("nomination_id", event.currentNominationId)
+                put("nomination_name", event.currentNominationId) // Временно, пока не подключили настоящее название
+
                 putJsonArray("participants") {
-                    participants.forEach { participant ->
+                    nominationParticipants.forEach { participant ->
                         add(buildJsonObject {
                             put("name", participant.name)
                             put("battle_position", participant.battlePosition)
-
                             put(
                                 "selection_total",
                                 participant.selectionPoints.values
@@ -82,19 +99,24 @@ class BattleRepositoryImpl(
                             }
 
                             putJsonObject("rounds") {
-                                participant.battlePoints.forEach {
-                                        (round, scores) ->
+                                participant.battlePoints.forEach { (round, danceRounds) ->
 
                                     putJsonObject(round) {
-                                        put("total", scores.values.sum())
+                                        putJsonObject("dance_rounds") {
+                                            danceRounds.forEach { (danceRound, judgeScores) ->
 
-                                        putJsonObject("judges") {
-                                            scores.forEach {
-                                                    (judgeId, points) ->
-                                                put(
-                                                    getJudgeNick(judgeId),
-                                                    points
-                                                )
+                                                putJsonObject(danceRound) {
+                                                    put("total", judgeScores.values.sum())
+
+                                                    putJsonObject("judges") {
+                                                        judgeScores.forEach { (judgeId, points) ->
+                                                            put(
+                                                                getJudgeNick(judgeId),
+                                                                points
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -105,7 +127,12 @@ class BattleRepositoryImpl(
                 }
             }
 
-            val url = "${event.regUrl.trimEnd('/')}/api/protocol"
+            val url = event.regUrl.trimEnd('/')
+
+            println("PROTOCOL EVENT: ${event.title}")
+            println("PROTOCOL REG URL: ${event.regUrl}")
+            println("PROTOCOL REQUEST URL: $url")
+            println("PROTOCOL PAYLOAD: $payload")
 
             val response = client.post(url) {
                 contentType(ContentType.Application.Json)
@@ -120,6 +147,9 @@ class BattleRepositoryImpl(
             }
 
             val responseText = response.body<String>()
+
+            println("PROTOCOL HTTP STATUS: ${response.status}")
+            println("PROTOCOL RESPONSE: $responseText")
 
             println("Google script response = $responseText")
 
@@ -155,12 +185,15 @@ class BattleRepositoryImpl(
         usersList: List<String>,
         judgeId: String,
         pointsList: List<Int>,
-        round: String
+        round: String,
+        danceRound: Int
     ) {
         val updates = mutableMapOf<String, Any?>()
 
         usersList.forEachIndexed { index, userId ->
-            updates["$userId/battlePoints/$round/$judgeId"] = pointsList[index]
+            updates[
+                "$userId/battlePoints/$round/$danceRound/$judgeId"
+            ] = pointsList[index]
         }
 
         if (updates.isNotEmpty()) {
@@ -188,6 +221,16 @@ class BattleRepositoryImpl(
                 .child("participants")
                 .updateChildren(updates)
         }
+    }
+
+    override suspend fun setCurrentBattleRound(
+        eventId: String,
+        danceRound: Int
+    ) {
+        eventsDB
+            .child(eventId)
+            .child("currentBattleRound")
+            .setValue(danceRound)
     }
 
     override suspend fun setCurrentRound(

@@ -59,8 +59,10 @@ fun NewRatingTable(
         state = listState,
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
-            horizontal = 8.dp,
-            vertical = 8.dp
+            start = 8.dp,
+            end = 8.dp,
+            top = 8.dp,
+            bottom = 80.dp
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

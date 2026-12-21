@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,7 +73,10 @@ fun PostSection(
     val scope = rememberCoroutineScope()
     LazyColumn(
         modifier = modifier
-            .fillMaxSize()
+            .fillMaxSize(),
+        contentPadding = PaddingValues(
+            bottom = 80.dp
+        )
     ) {
         itemsIndexed(
             items = posts,
@@ -81,10 +85,10 @@ fun PostSection(
             var showShimmer by remember(value.title) {
                 mutableStateOf(true)
             }
-         //   var progress by remember { mutableStateOf(value.progress ?: 0f) }
+            //   var progress by remember { mutableStateOf(value.progress ?: 0f) }
             var progress by remember(pupil, value.title) {
                 mutableStateOf(
-                    pupil.getProgress(value.title).toFloat()
+                    pupil.getProgress(value.title)
                 )
             }
             var record by remember(pupil, value.title) {
@@ -216,7 +220,8 @@ fun PostSection(
                             ProgressSlider(progress.toInt(), { newProgress ->
                                 progress = newProgress.toFloat()
                                 mainViewModel.updateClickedPupil(
-                                    pupil.setProgress(value.title, newProgress))
+                                    pupil.setProgress(value.title, newProgress)
+                                )
                             }, "")
                         }
                         Spacer(modifier = Modifier.height(5.dp))
@@ -233,7 +238,12 @@ fun PostSection(
                                     .copy(color = Color.Black)
                             )
                             ProgressSlider(record, { newRecord ->
-                                mainViewModel.updateClickedPupil(pupil.setRecord(value.title, newRecord))
+                                mainViewModel.updateClickedPupil(
+                                    pupil.setRecord(
+                                        value.title,
+                                        newRecord
+                                    )
+                                )
                             }, "")
                         }
                     }

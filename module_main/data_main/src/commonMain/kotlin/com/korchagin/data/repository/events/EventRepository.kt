@@ -11,6 +11,7 @@ interface EventRepository {
 
     suspend fun setProtocolUrl(
         eventId: String,
+        nominationId: String,
         protocolUrl: String
     )
 }

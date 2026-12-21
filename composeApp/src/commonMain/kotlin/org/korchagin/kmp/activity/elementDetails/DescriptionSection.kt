@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,6 +40,11 @@ fun DescriptionSection(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
+    val descriptionIndexes = (0 until 10).filter { index ->
+        val description = setDescriptionText(index, element)
+        description.isNotBlank() && description != "null"
+    }
+
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -48,71 +54,89 @@ fun DescriptionSection(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(10) { index ->
-            val isUnlocked = rating >= index + 1
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(
-                        colors.defaultBackground.copy(
-                            alpha = if (isUnlocked) 0.85f else 0.55f
-                        )
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = if (isUnlocked) {
-                            colors.mainGreen.copy(alpha = 0.8f)
-                        } else {
-                            colors.textDefault.copy(alpha = 0.15f)
-                        },
-                        shape = RoundedCornerShape(18.dp)
-                    )
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        if (descriptionIndexes.isEmpty()) {
+            item {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isUnlocked) {
-                                colors.mainGreen.copy(alpha = 0.15f)
-                            } else {
-                                colors.textDefault.copy(alpha = 0.08f)
-                            }
-                        ),
+                        .fillMaxWidth()
+                        .padding(vertical = 48.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(setDescriptionImage(index)),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(8.dp)
+                    Text(
+                        text = "Описания пока не добавлены.\nВозможно, данные скоро обновятся.",
+                        color = colors.textDefault.copy(alpha = 0.9f),
+                        fontSize = 18.sp,
+                        letterSpacing = 0.3.sp
                     )
                 }
+            }
+        } else {
+            items(descriptionIndexes) { index ->
+                val isUnlocked = rating >= index + 1
 
-                Spacer(Modifier.width(14.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(
+                            colors.defaultBackground.copy(
+                                alpha = if (isUnlocked) 0.85f else 0.55f
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (isUnlocked) {
+                                colors.mainGreen.copy(alpha = 0.8f)
+                            } else {
+                                colors.textDefault.copy(alpha = 0.15f)
+                            },
+                            shape = RoundedCornerShape(18.dp)
+                        )
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isUnlocked) {
+                                    colors.mainGreen.copy(alpha = 0.15f)
+                                } else {
+                                    colors.textDefault.copy(alpha = 0.08f)
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(setDescriptionImage(index)),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(8.dp)
+                        )
+                    }
 
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = setDescriptionText(index, element),
-                    color = colors.textDefault.copy(
-                        alpha = if (isUnlocked) 1f else 0.65f
-                    ),
-                    fontSize = 15.sp,
-                    letterSpacing = 0.3.sp
-                )
+                    Spacer(Modifier.width(14.dp))
 
-                if (isUnlocked) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "Открыто",
-                        tint = colors.mainGreen,
-                        modifier = Modifier.size(22.dp)
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = setDescriptionText(index, element),
+                        color = colors.textDefault.copy(
+                            alpha = if (isUnlocked) 1f else 0.65f
+                        ),
+                        fontSize = 15.sp,
+                        letterSpacing = 0.3.sp
                     )
+
+                    if (isUnlocked) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Открыто",
+                            tint = colors.mainGreen,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
         }

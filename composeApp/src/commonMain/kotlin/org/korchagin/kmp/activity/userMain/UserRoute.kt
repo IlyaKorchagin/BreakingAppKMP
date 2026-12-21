@@ -52,9 +52,6 @@ fun UserRoute(
         } else {
             currentDestination.title
         },
-
-        isBackEnabled = currentDestination != UserDestination.Home,
-
         currentDestination = currentDestination,
         onDestinationSelected = { destination ->
             currentDestination = destination
