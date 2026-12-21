@@ -48,7 +48,7 @@ fun SplashScreen(
     var visible by remember { mutableStateOf(true) }
     var removed by remember { mutableStateOf(false) }
 
-    val gifNames = listOf("break_splash1", "break_splash2", "break_splash3", "break_splash4", "break_splash5")
+    val gifNames = listOf("break_splash1", "break_splash2", "break_splash3", "break_splash4")
     val randomGifName = remember { gifNames.random() }
 
     LaunchedEffect(gifLoaded) {

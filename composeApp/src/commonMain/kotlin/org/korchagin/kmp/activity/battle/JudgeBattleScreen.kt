@@ -19,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,13 +29,14 @@ import androidx.compose.ui.unit.dp
 import com.korchagin.module_common.Rounds
 import com.korchagin.presentation.models.battle.BattleResult
 import com.korchagin.presentation.viewModel.MainViewModel
+import kotlinx.coroutines.launch
 import org.korchagin.kmp.activity.battle.components.BattleHeader
 import org.korchagin.kmp.activity.battle.components.BattleParticipantCard
 import org.korchagin.kmp.activity.battle.components.BattleVsBadge
 import org.korchagin.kmp.activity.battle.components.CompetitorScoreCard
 import org.korchagin.kmp.activity.battle.components.WinnerCard
 import org.korchagin.kmp.activity.battle.utils.getRoundTitle
-import org.korchagin.kmp.theme.colors.LocalAppColors
+import org.korchagin.kmp.theme.colors.Colors
 import org.korchagin.kmp.utils.rememberProtocolOpener
 import team.platforma.infoteam.theme.typography.FontWeights
 import team.platforma.infoteam.theme.typography.Typography
@@ -42,7 +44,8 @@ import team.platforma.infoteam.theme.typography.Typography
 @Composable
 fun JudgeBattleScreen(
     mainViewModel: MainViewModel,
-    onBackToEvents: () -> Unit
+    onBackToEvents: () -> Unit,
+    colors: Colors
 ) {
 
     // ---------------------------------------------------------
@@ -71,8 +74,19 @@ fun JudgeBattleScreen(
 
     val currentRound by mainViewModel.currentRound.collectAsState()
 
+    val currentBattleRound by
+    mainViewModel.currentBattleRound.collectAsState()
+
     val event by mainViewModel.currentEvent.collectAsState(initial = null)
     val openProtocol = rememberProtocolOpener()
+    val scope = rememberCoroutineScope()
+
+    val configuredRounds = event
+        ?.nominationConfig
+        ?.get(event?.currentNominationId)
+        ?.battleRoundsConfig
+        ?.get(currentRound.name)
+        ?: 1
 
     // ---------------------------------------------------------
     // OTHER STATE
@@ -86,7 +100,7 @@ fun JudgeBattleScreen(
     // RESET SLIDERS WHEN PAIR CHANGES
     // ---------------------------------------------------------
 
-    LaunchedEffect(currentRound, currentPairIndex) {
+    LaunchedEffect(currentRound, currentPairIndex, currentBattleRound) {
 
         firstBboyPower = 0
         firstBboyMusicality = 0
@@ -102,7 +116,10 @@ fun JudgeBattleScreen(
         currentRound == Rounds.BIG_FINAL &&
         winner != null
     ) {
-        val protocolUrl = event?.protocolUrl.orEmpty()
+        val protocolUrl = event
+            ?.protocolUrls
+            ?.get(event?.currentNominationId)
+            .orEmpty()
 
         Column(
             modifier = Modifier
@@ -165,8 +182,6 @@ fun JudgeBattleScreen(
 
     if (pair != null) {
 
-        val colors = LocalAppColors.current
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -190,6 +205,12 @@ fun JudgeBattleScreen(
                 pairNumber = currentPairIndex + 1,
                 totalPairs = pairs.size
             )
+            if (configuredRounds > 1) {
+                Text(
+                    text = "Танец №$currentBattleRound",
+                    color = Color.White
+                )
+            }
 
             // PARTICIPANTS
             Row(
@@ -199,7 +220,7 @@ fun JudgeBattleScreen(
             ) {
                 BattleParticipantCard(
                     participant = pair.left,
-                    accentColor = Color(0xFF3299F2),
+                    accentColor = colors.blueSideColor,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -207,7 +228,7 @@ fun JudgeBattleScreen(
 
                 BattleParticipantCard(
                     participant = pair.right,
-                    accentColor = Color(0xFFFF654F),
+                    accentColor = colors.redSideColor,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -219,7 +240,6 @@ fun JudgeBattleScreen(
                 verticalAlignment = Alignment.Top
             ) {
                 CompetitorScoreCard(
-                    name = "BLUE",
                     accentColor = Color(0xFF3299F2),
                     power = firstBboyPower,
                     onPowerChange = { firstBboyPower = it },
@@ -231,7 +251,6 @@ fun JudgeBattleScreen(
                 )
 
                 CompetitorScoreCard(
-                    name = "RED",
                     accentColor = Color(0xFFF05252),
                     power = secondBboyPower,
                     onPowerChange = { secondBboyPower = it },
@@ -305,18 +324,44 @@ fun JudgeBattleScreen(
                         .fillMaxWidth()
                         .height(48.dp),
                     onClick = {
-                        if (!isFullBattleRoundComplete) {
-                            mainViewModel.nextPair()
-                        } else {
-                            mainViewModel.buildNextRound()
+                        val configuredRounds = event
+                            ?.nominationConfig
+                            ?.get(event?.currentNominationId)
+                            ?.battleRoundsConfig
+                            ?.get(currentRound.name)
+                            ?: 1
+
+                        when {
+                            // Есть ещё один танец в текущем баттле
+                            currentBattleRound < configuredRounds -> {
+                                scope.launch {
+                                    mainViewModel.setCurrentBattleRound(currentBattleRound + 1)
+                                }
+                            }
+
+                            // Все танцы текущей пары завершены, но есть другие пары
+                            !isFullBattleRoundComplete -> {
+                                mainViewModel.nextPair()
+                            }
+
+                            // Все пары завершили баттлы
+                            else -> {
+                                mainViewModel.buildNextRound()
+                            }
                         }
                     }
                 ) {
                     Text(
-                        if (!isFullBattleRoundComplete)
-                            "СЛЕДУЮЩАЯ ПАРА"
-                        else
-                            "СЛЕДУЮЩИЙ РАУНД"
+                        text = when {
+                            currentBattleRound < configuredRounds ->
+                                "СЛЕДУЮЩИЙ РАУНД"
+
+                            !isFullBattleRoundComplete ->
+                                "СЛЕДУЮЩАЯ ПАРА"
+
+                            else ->
+                                "СЛЕДУЮЩИЙ КРУГ"
+                        }
                     )
                 }
             }

@@ -1,6 +1,12 @@
 package org.korchagin.kmp
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import dev.gitlive.firebase.storage.Data
 import org.khronos.webgl.Uint8Array
@@ -11,10 +17,19 @@ actual fun GifImage(
     drawable: String,
     onLoaded: () -> Unit
 ) {
-    androidx.compose.material3.Text(
+    Text(
         text = "BreakingApp",
-        color = androidx.compose.ui.graphics.Color.White,
-        fontSize = 32.sp
+        color = Color.White,
+        fontSize = 38.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = 1.5.sp,
+        style = TextStyle(
+            shadow = Shadow(
+                color = Color.Black.copy(alpha = 0.45f),
+                offset = Offset(2f, 4f),
+                blurRadius = 8f
+            )
+        )
     )
 
     androidx.compose.runtime.LaunchedEffect(Unit) {

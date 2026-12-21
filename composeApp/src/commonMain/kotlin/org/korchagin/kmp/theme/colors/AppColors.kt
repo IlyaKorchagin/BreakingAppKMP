@@ -235,6 +235,14 @@ class AppColorsTheme() {
 }
 
 data class Colors(
+    val arenaTeal: Color = Color(0xFF01A2A6),
+    val arenaDark: Color = Color(0xFF172B35),
+    val arenaOrange: Color = Color(0xFFFF9F43),
+    val arenaBackground: Color = Color(0xFFF1F7F8),
+    val arenaGreen: Color = Color(0xFF01A2A6),
+    val arenaMuted: Color = Color(0xFF8B9298),
+    val blueSideColor: Color = Color(0xFF3299F2),
+    val redSideColor: Color = Color(0xFFF05252),
     val teal200: Color = Color(0xFFFFFFFF),
     val mainGreen: Color = Color(0xFFFFFFFF),
     val easy: Color = Color(0xFFFFFFFF),

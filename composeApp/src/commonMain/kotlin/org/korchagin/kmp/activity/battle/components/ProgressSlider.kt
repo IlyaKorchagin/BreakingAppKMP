@@ -35,14 +35,14 @@ fun ProgressSlider(
             Text(
                 text = title,
                 color = Color(0xFFD5DEE5),
-                fontSize = 11.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium
             )
 
             Text(
                 text = "$progress%",
                 color = accentColor,
-                fontSize = 12.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
         }

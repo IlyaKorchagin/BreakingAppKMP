@@ -88,7 +88,7 @@ fun MainAdminScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .padding(horizontal = 12.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(Color.White.copy(alpha = 0.78f))
                         .border(

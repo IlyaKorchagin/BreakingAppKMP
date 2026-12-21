@@ -12,6 +12,7 @@ import com.korchagin.domain_main.useCase.additional.GetCoaches
 import com.korchagin.domain_main.useCase.additional.SaveFcmToken
 import com.korchagin.domain_main.useCase.battle.SendBattleProtocol
 import com.korchagin.domain_main.useCase.battle.SetBattleResult
+import com.korchagin.domain_main.useCase.battle.SetCurrentBattleRound
 import com.korchagin.domain_main.useCase.battle.SetCurrentPairIndex
 import com.korchagin.domain_main.useCase.battle.SetCurrentRound
 import com.korchagin.domain_main.useCase.elements.GetFootWorkElements
@@ -88,7 +89,9 @@ val mainDomainModule = module {
             setBattleProtocol = SendBattleProtocol(repository = get()),
             setBattleResult = SetBattleResult(repository = get()),
             setCurrentRound = SetCurrentRound(repository = get()),
-            setCurrentPairIndex = SetCurrentPairIndex(repository = get())
+            setCurrentPairIndex = SetCurrentPairIndex(repository = get()),
+            setCurrentBattleRound = SetCurrentBattleRound(repository = get()),
+
         )
     }
 

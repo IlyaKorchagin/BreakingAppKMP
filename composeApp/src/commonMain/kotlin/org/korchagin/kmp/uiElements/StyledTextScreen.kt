@@ -22,14 +22,14 @@ fun StyledTextScreen(title: String, description: String) {
     val styledText = buildAnnotatedString {
         withStyle(SpanStyle(
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp)) {
+            fontSize = 12.sp)) {
             append(title)
         }
         append("  ")
         withStyle(
             SpanStyle(
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 13.sp
+                fontSize = 14.sp
             )
         ) {
             append(description)

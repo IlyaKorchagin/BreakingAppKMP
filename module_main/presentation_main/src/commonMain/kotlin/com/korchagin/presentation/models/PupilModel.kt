@@ -2,6 +2,7 @@ package com.korchagin.presentation.models
 
 import androidx.compose.runtime.Immutable
 import com.korchagin.domain_main.models.PupilDomainModel
+import com.korchagin.module_common.Gender
 import com.korchagin.presentation.constants.AIRBABY
 import com.korchagin.presentation.constants.AIRFLARE
 import com.korchagin.presentation.constants.ANGLE
@@ -72,6 +73,7 @@ data class PupilModel(
     val avatar: String,
     val authUid: String,
     val born: String,
+    val gender: Gender,
     val breakingStart: String,
     val country: String,
     val coach: String,
@@ -248,6 +250,7 @@ fun PupilDomainModel.toPupilModel() = PupilModel(
     avatar = avatar,
     authUid = authUid,
     born = born,
+    gender = gender,
     breakingStart = breakingStart,
     country = country,
     coach = coach,
@@ -379,6 +382,7 @@ fun PupilModel.toPupilDomainModel() = PupilDomainModel(
     avatar = avatar,
     authUid = authUid,
     born = born,
+    gender = gender,
     breakingStart = breakingStart,
     coach = coach,
     country = country,

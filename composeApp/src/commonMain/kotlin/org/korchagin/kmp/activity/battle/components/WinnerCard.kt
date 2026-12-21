@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.korchagin.kmp.theme.colors.LocalAppColors
 
 @Composable
 fun WinnerCard(
@@ -30,11 +31,11 @@ fun WinnerCard(
     rightScore: Int
 ) {
     val isDraw = leftScore == rightScore
-
+    val color = LocalAppColors.current
     val winnerColor = when {
-        isDraw -> Color(0xFFFFD84D)
-        leftScore > rightScore -> Color(0xFF3299F2)
-        else -> Color(0xFFFF654F)
+        isDraw -> color.textDefault
+        leftScore > rightScore -> color.arenaGreen
+        else -> color.dislikeColor
     }
 
     Box(
@@ -55,7 +56,7 @@ fun WinnerCard(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = if (isDraw) "⚡ DRAW ⚡" else "🏆 WINNER 🏆",
+                text = if (!isDraw)"🏆 ПОБЕДИТЕЛЬ 🏆" else "ПОБЕДИТЕЛЬ НЕ ОПРЕДЕЛЁН",
                 color = winnerColor,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Black,

@@ -16,13 +16,19 @@ interface BattleRepository {
         usersList: List<String>,
         judgeId: String,
         pointsList: List<Int>,
-        round: String
+        round: String,
+        danceRound: Int
     )
 
     suspend fun setBattlePosition(
         eventId: String,
         usersList: List<String>,
         battlePositions: List<Int>
+    )
+
+    suspend fun setCurrentBattleRound(
+        eventId: String,
+        danceRound: Int
     )
 
     suspend fun setCurrentRound(eventId: String, round: String)

@@ -47,7 +47,12 @@ fun RatingTable(
         modifier = Modifier
             .fillMaxHeight()
             .widthIn(max = 900.dp)
-            .padding(horizontal = 8.dp)
+            .padding(
+                start = 8.dp,
+                end = 8.dp,
+                top = 8.dp,
+                bottom = 80.dp
+            )
     ) {
         // Заголовок таблицы
         Row(

@@ -3,16 +3,11 @@ package com.korchagin.data.repository.events
 import com.korchagin.data.models.EventEntry
 import com.korchagin.data.models.EventParticipantsEntry
 import com.korchagin.data.models.UserEntry
+import com.korchagin.data.utils.findNominationId
 import com.korchagin.data.utils.toLocalDateOrNull
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.database.database
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.request.header
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
@@ -69,25 +64,39 @@ class EventRepositoryImpl(
                                 .child("battlePoints")
                                 .children
                                 .mapNotNull { roundSnapshot ->
+
                                     val roundName = roundSnapshot.key
                                         ?: return@mapNotNull null
 
-                                    val scores = roundSnapshot.children
-                                        .mapNotNull { scoreSnapshot ->
-                                            val judgeId = scoreSnapshot.key
+                                    // Получаем танцевальные раунды
+                                    val danceRounds = roundSnapshot.children
+                                        .mapNotNull { danceRoundSnapshot ->
+
+                                            val danceRound = danceRoundSnapshot.key
                                                 ?: return@mapNotNull null
 
-                                            val score = scoreSnapshot.value
-                                                ?.toString()
-                                                ?.toDoubleOrNull()
-                                                ?.toInt()
-                                                ?: return@mapNotNull null
+                                            // Получаем оценки судей
+                                            val scores = danceRoundSnapshot.children
+                                                .mapNotNull { scoreSnapshot ->
 
-                                            judgeId to score
+                                                    val judgeId = scoreSnapshot.key
+                                                        ?: return@mapNotNull null
+
+                                                    val score = scoreSnapshot.value
+                                                        ?.toString()
+                                                        ?.toDoubleOrNull()
+                                                        ?.toInt()
+                                                        ?: return@mapNotNull null
+
+                                                    judgeId to score
+                                                }
+                                                .toMap()
+
+                                            danceRound to scores
                                         }
                                         .toMap()
 
-                                    roundName to scores
+                                    roundName to danceRounds
                                 }
                                 .toMap()
 
@@ -172,6 +181,14 @@ class EventRepositoryImpl(
                 avatar = pupil.avatar,
                 event_id = event.id,
                 phone = pupil.email,
+                born = pupil.born,
+                gender = pupil.gender,
+                nominationId = findNominationId(
+                    born = pupil.born,
+                    gender = pupil.gender,
+                    eventDate = event.data,
+                    nominationConfig = event.nominationConfig
+                ),
                 timestamp = "",
                 selectionOrder = selectionOrder,
                 battlePoints = emptyMap(),
@@ -189,21 +206,6 @@ class EventRepositoryImpl(
 
             println("REGISTER 4: sending HTTP request")
             println("REGISTER URL: ${event.regUrl}/api/register")
-
-            val responseText = try {
-                client.post("${event.regUrl}/api/register") {
-                    contentType(ContentType.Application.Json)
-                    header("Accept", "*/*")
-                    setBody(payload)
-                }.body<String>()
-            } catch (e: Exception) {
-                println("HTTP ERROR: ${e::class.simpleName}")
-                println("HTTP ERROR MESSAGE: ${e.message}")
-                e.printStackTrace()
-                return false
-            }
-
-            println("REGISTER 5: HTTP response = $responseText")
 
             eventRef.setValue(participant)
 
@@ -270,6 +272,21 @@ class EventRepositoryImpl(
                 }
             }
 
+            val nextOrderRef = eventsDB
+                .child(event.title)
+                .child("nextSelectionOrder")
+
+            val nextOrderSnapshot = nextOrderRef.valueEvents.first()
+            val currentOrder = nextOrderSnapshot.value
+                ?.toString()
+                ?.toIntOrNull() ?: 0
+
+            val newOrder = (currentOrder - 1).coerceAtLeast(0)
+
+            nextOrderRef.setValue(newOrder)
+
+            println("UNREGISTER: nextSelectionOrder = $newOrder")
+
             println("🗑 Пользователь ${pupil.name} удалён")
 
             true
@@ -284,11 +301,13 @@ class EventRepositoryImpl(
 
     override suspend fun setProtocolUrl(
         eventId: String,
+        nominationId: String,
         protocolUrl: String
     ) {
         eventsDB
             .child(eventId)
-            .child("protocolUrl")
+            .child("protocolUrls")
+            .child(nominationId)
             .setValue(protocolUrl)
     }
 }
