@@ -54,9 +54,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.korchagin.presentation.viewModel.MainViewModel
@@ -86,7 +88,9 @@ fun RegistrationScreen(
     val coachesList = coaches?.map { it.name } ?: emptyList()
 
     var name by rememberSaveable { mutableStateOf("") }
-    var email by rememberSaveable { mutableStateOf("") }
+    var email by remember {
+        mutableStateOf(TextFieldValue(""))
+    }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable {
@@ -94,10 +98,12 @@ fun RegistrationScreen(
     }
     var isSubmitting by remember { mutableStateOf(false) }
 
-    val isEmailValid = remember(email) {
+    val isEmailValid = remember(email.text) {
         Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")
-            .matches(email)
+            .matches(email.text)
     }
+
+
 
     val isFormValid =
         name.isNotBlank() &&
@@ -178,7 +184,10 @@ fun RegistrationScreen(
                 // Email
                 OutlinedTextField(
                     value = email,
-                    onValueChange = { email = it },
+                    onValueChange = { newValue ->
+                        println("EMAIL INPUT: '${newValue.text}'")
+                        email = newValue
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isSubmitting,
                     singleLine = true,
@@ -197,9 +206,10 @@ fun RegistrationScreen(
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Email,
                         capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false
+                        autoCorrectEnabled = false,
+                        imeAction = ImeAction.Next
                     ),
-                    isError = email.isNotEmpty() && !isEmailValid,
+                    isError = email.text.isNotEmpty() && !isEmailValid,
                     shape = RoundedCornerShape(16.dp),
                     colors = registrationFieldColors()
                 )
@@ -224,6 +234,7 @@ fun RegistrationScreen(
                             }
                         ) {
                             Icon(
+                                tint = appColors.mainGreen,
                                 imageVector = if (passwordVisible) {
                                     Icons.Default.VisibilityOff
                                 } else {
@@ -296,7 +307,7 @@ fun RegistrationScreen(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                val normalizedEmail = email.trim().lowercase()
+                val normalizedEmail = email.text.trim().lowercase()
 
                 // Создать аккаунт
                 Button(
