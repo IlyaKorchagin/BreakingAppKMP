@@ -17,8 +17,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -37,8 +40,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -53,6 +59,7 @@ import org.koin.core.annotation.KoinExperimentalAPI
 import org.korchagin.kmp.theme.colors.LocalAppColors
 import team.platforma.infoteam.theme.typography.FontWeights
 import team.platforma.infoteam.theme.typography.Typography
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(KoinExperimentalAPI::class)
 @Composable
@@ -68,6 +75,7 @@ fun AuthScreen(
 
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -146,11 +154,16 @@ fun AuthScreen(
                     modifier = Modifier
                         .padding(8.dp)
                         .fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                        imeAction = ImeAction.Next
+                    ),
                     label = { Text(text = "Электронная почта"/*stringResource(id = R.string.email)*/) },
                     placeholder = { Text(text = "Ваша электронная почта"/* stringResource(id = R.string.yourEmail)*/) },
                     onValueChange = {
-                        email = it.trim().lowercase()
+                        email = it
                     }
                 )
 
@@ -165,9 +178,36 @@ fun AuthScreen(
                             contentDescription = null
                         )
                     },
-                    label = { Text(text = "Пароль"/*stringResource(id = R.string.password)*/) },
-                    placeholder = { Text(text = "Ваш пароль"/*stringResource(id = R.string.yourPassword)*/) },
-                    visualTransformation = PasswordVisualTransformation(),
+                    trailingIcon = {
+                        if (password.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    passwordVisible = !passwordVisible
+                                }
+                            ) {
+                                Icon(
+                                    tint = appColors.mainGreen,
+                                    imageVector = if (passwordVisible) {
+                                        Icons.Default.VisibilityOff
+                                    } else {
+                                        Icons.Default.Visibility
+                                    },
+                                    contentDescription = if (passwordVisible) {
+                                        "Скрыть пароль"
+                                    } else {
+                                        "Показать пароль"
+                                    }
+                                )
+                            }
+                        }
+                    },
+                    label = { Text(text = "Пароль") },
+                    placeholder = { Text(text = "Ваш пароль") },
+                    visualTransformation = if (passwordVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
                     onValueChange = {
                         password = it
                     },
@@ -183,12 +223,13 @@ fun AuthScreen(
                         onPasswordRecovery()
                        })
 
+                val normalizedEmail = email.trim().lowercase()
                 Button(
-                    enabled = email.isNotEmpty() && password.isNotEmpty(),
+                    enabled = normalizedEmail.isNotEmpty() && password.isNotEmpty(),
                     onClick = {
                         scope.launch {
                             authViewModel.logIn(
-                                email, password,
+                                normalizedEmail, password,
                                 onSuccess = {
                                     scope.launch {
                                         val user = authViewModel.authState
@@ -209,7 +250,7 @@ fun AuthScreen(
                                             currentUser = user.email ?: ""
                                         )
 
-                                        delay(300)
+                                        delay(300.milliseconds)
 
                                         if (mainViewModel.currentPupil.value?.role == "admin") {
                                             onAdminSuccess()
