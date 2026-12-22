@@ -1,4 +1,3 @@
-
 package org.korchagin.kmp.activity.auth
 
 import androidx.compose.foundation.background
@@ -104,7 +103,6 @@ fun RegistrationScreen(
     }
 
 
-
     val isFormValid =
         name.isNotBlank() &&
                 isEmailValid &&
@@ -185,7 +183,12 @@ fun RegistrationScreen(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { newValue ->
-                        println("EMAIL INPUT: '${newValue.text}'")
+                        println(
+                            "EMAIL: old='${email.text}', " +
+                                    "new='${newValue.text}', " +
+                                    "selection=${newValue.selection}"
+                        )
+
                         email = newValue
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -204,7 +207,7 @@ fun RegistrationScreen(
                         Text("example@mail.com")
                     },
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
+                        keyboardType = KeyboardType.Text,
                         capitalization = KeyboardCapitalization.None,
                         autoCorrectEnabled = false,
                         imeAction = ImeAction.Next
@@ -228,24 +231,26 @@ fun RegistrationScreen(
                         )
                     },
                     trailingIcon = {
-                        IconButton(
-                            onClick = {
-                                passwordVisible = !passwordVisible
-                            }
-                        ) {
-                            Icon(
-                                tint = appColors.mainGreen,
-                                imageVector = if (passwordVisible) {
-                                    Icons.Default.VisibilityOff
-                                } else {
-                                    Icons.Default.Visibility
-                                },
-                                contentDescription = if (passwordVisible) {
-                                    "Скрыть пароль"
-                                } else {
-                                    "Показать пароль"
+                        if (password.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    passwordVisible = !passwordVisible
                                 }
-                            )
+                            ) {
+                                Icon(
+                                    tint = appColors.mainGreen,
+                                    imageVector = if (passwordVisible) {
+                                        Icons.Default.VisibilityOff
+                                    } else {
+                                        Icons.Default.Visibility
+                                    },
+                                    contentDescription = if (passwordVisible) {
+                                        "Скрыть пароль"
+                                    } else {
+                                        "Показать пароль"
+                                    }
+                                )
+                            }
                         }
                     },
                     label = {
