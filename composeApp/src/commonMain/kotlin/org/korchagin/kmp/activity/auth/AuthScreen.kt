@@ -40,8 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -142,7 +140,6 @@ fun AuthScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-
                 OutlinedTextField(
                     value = email,
                     leadingIcon = {
@@ -154,12 +151,6 @@ fun AuthScreen(
                     modifier = Modifier
                         .padding(8.dp)
                         .fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Text,
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                        imeAction = ImeAction.Next
-                    ),
                     label = { Text(text = "Электронная почта"/*stringResource(id = R.string.email)*/) },
                     placeholder = { Text(text = "Ваша электронная почта"/* stringResource(id = R.string.yourEmail)*/) },
                     onValueChange = {
@@ -209,6 +200,7 @@ fun AuthScreen(
                         PasswordVisualTransformation()
                     },
                     onValueChange = {
+                        println("BASIC Password: old='$password', new='$it'")
                         password = it
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)

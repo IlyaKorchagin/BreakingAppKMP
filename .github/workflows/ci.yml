@@ -38,28 +38,28 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build Android Debug
-        run: ./gradlew :composeApp:assembleDebug
-
-
-
-      - name: Build Web Distribution
-        run: ./gradlew :composeApp:jsBrowserDistribution --stacktrace
+      - name: Build Android Debug and Web Distribution
+        run: |
+          ./gradlew \
+            :composeApp:assembleDebug \
+            :composeApp:jsBrowserDistribution \
+            --build-cache \
+            --stacktrace
 
       - name: Verify Web Distribution
         shell: bash
         run: |
           WEB_DIR="composeApp/build/dist/js/productionExecutable"
-          
+
           echo "===== WEB DISTRIBUTION ====="
           ls -lah "$WEB_DIR"
-          
+
           test -f "$WEB_DIR/index.html"
           test -f "$WEB_DIR/composeApp.js"
-          
+
           echo "===== GENERATED FILES ====="
           find "$WEB_DIR" -maxdepth 2 -type f | sort
-          
+
           echo "Web distribution is ready!"
 
       - name: Upload Web artifact
@@ -69,7 +69,6 @@ jobs:
           path: composeApp/build/dist/js/productionExecutable/
           if-no-files-found: error
           retention-days: 3
-
 
   deploy:
     name: Deploy to GitHub Pages
