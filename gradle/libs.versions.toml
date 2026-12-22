@@ -12,17 +12,15 @@ androidx-espresso-core = "3.6.1"
 androidx-lifecycle = "2.8.4"
 androidx-material = "1.12.0"
 androidx-test-junit = "1.2.1"
-compose-multiplatform = "1.7.3"
+compose-multiplatform = "1.9.3"
 core-youtubeplayer = "12.1.0"
 junit = "4.13.2"
-kotlin = "2.2.10"
-
-kotlinxDatetimeVersion = "0.5.0"
+kotlin = "2.2.20"
 
 koin = "3.6.0-Beta4"
 koinComposeMultiplatform = "1.2.0-Beta4"
 
-kotlinxDatetime = "0.6.1"
+kotlinxDatetime = "0.7.1-0.6.x-compat"
 navigationCompose = "2.8.0-alpha12"
 
 firebase-bom = "33.4.0"
@@ -36,7 +34,7 @@ ktor = "3.0.1"
 serialization = "1.7.0"
 coil3Compose = "3.0.4"
 coroutines = "1.8.1"
-kotlinStdlib = "2.2.10"
+kotlinStdlib = "2.2.20"
 runner = "1.7.0"
 core = "1.7.0"
 filekit = "0.10.0-beta02"
@@ -65,7 +63,7 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 androidx-material = { group = "com.google.android.material", name = "material", version.ref = "androidx-material" }
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "androidx-constraintlayout" }
 
-kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetimeVersion" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activityCompose" }
 androidx-lifecycle-viewmodel = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-runtime-compose = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }

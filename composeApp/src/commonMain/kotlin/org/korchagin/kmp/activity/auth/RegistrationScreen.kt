@@ -57,7 +57,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.korchagin.presentation.viewModel.MainViewModel
@@ -87,9 +86,7 @@ fun RegistrationScreen(
     val coachesList = coaches?.map { it.name } ?: emptyList()
 
     var name by rememberSaveable { mutableStateOf("") }
-    var email by remember {
-        mutableStateOf(TextFieldValue(""))
-    }
+    var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable {
@@ -97,9 +94,9 @@ fun RegistrationScreen(
     }
     var isSubmitting by remember { mutableStateOf(false) }
 
-    val isEmailValid = remember(email.text) {
+    val isEmailValid = remember(email) {
         Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")
-            .matches(email.text)
+            .matches(email)
     }
 
 
@@ -183,12 +180,6 @@ fun RegistrationScreen(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { newValue ->
-                        println(
-                            "EMAIL: old='${email.text}', " +
-                                    "new='${newValue.text}', " +
-                                    "selection=${newValue.selection}"
-                        )
-
                         email = newValue
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -212,7 +203,7 @@ fun RegistrationScreen(
                         autoCorrectEnabled = false,
                         imeAction = ImeAction.Next
                     ),
-                    isError = email.text.isNotEmpty() && !isEmailValid,
+                    isError = email.isNotEmpty() && !isEmailValid,
                     shape = RoundedCornerShape(16.dp),
                     colors = registrationFieldColors()
                 )
@@ -312,7 +303,7 @@ fun RegistrationScreen(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                val normalizedEmail = email.text.trim().lowercase()
+                val normalizedEmail = email.trim().lowercase()
 
                 // Создать аккаунт
                 Button(
