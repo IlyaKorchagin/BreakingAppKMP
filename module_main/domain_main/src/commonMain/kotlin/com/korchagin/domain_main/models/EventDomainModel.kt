@@ -12,7 +12,6 @@ data class EventDomainModel(
     val currentSelectionGroup: Int,
     val currentPairIndex: Int,
     val currentRound: String,
-    val battleRoundsConfig: Map<String, Int>,
     val currentBattleRound: Int,
     val firstBattleRound: String,
     val protocolUrls: Map<String, String>,
@@ -66,7 +65,6 @@ fun EventEntry.toEventDomainModel() = EventDomainModel(
     currentPairIndex = currentPairIndex,
     currentRound = currentRound,
     protocolUrls = protocolUrls,
-    battleRoundsConfig = battleRoundsConfig,
     firstBattleRound = firstBattleRound,
     currentBattleRound = currentBattleRound,
     nominationConfig = nominationConfig.mapValues {
@@ -85,7 +83,6 @@ fun EventDomainModel.toEventDataModel() = EventEntry(
     currentSelectionGroup = currentSelectionGroup,
     currentPairIndex = currentPairIndex,
     currentRound = currentRound,
-    battleRoundsConfig = battleRoundsConfig,
     currentBattleRound = currentBattleRound,
     firstBattleRound = firstBattleRound,
     protocolUrls = protocolUrls,

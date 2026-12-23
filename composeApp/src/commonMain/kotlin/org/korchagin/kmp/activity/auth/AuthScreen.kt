@@ -262,8 +262,9 @@ fun AuthScreen(
                     shape = RoundedCornerShape(15.dp)
                 ) {
                     Text(
-                        text = "Войти"/*stringResource(R.string.enter)*/,
-                        style = Typography.text2xl(FontWeights.SemiBold)
+                        text = "Войти",
+                        style = Typography.text2xl(FontWeights.SemiBold),
+                        color = LocalAppColors.current.textDefault
                     )
 
                 }

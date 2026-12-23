@@ -30,16 +30,7 @@ fun BattleScreen(
     val selectedJudge by
     mainViewModel.selectedJudge.collectAsState(null)
 
-    /*val eventsParticipants by
-    mainViewModel.currentEventParticipants.collectAsState()*/
-
     val colors = LocalAppColors.current
-
-    /*LaunchedEffect(isSelectionComplete) {
-        if (isSelectionComplete) {
-            mainViewModel.startFirstRound(eventsParticipants)
-        }
-    }*/
 
 
     // ---------------------------------------------------------

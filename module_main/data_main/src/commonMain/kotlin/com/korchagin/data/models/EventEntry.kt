@@ -17,7 +17,6 @@ data class EventEntry(
     val currentPairIndex: Int = 0,
     val currentRound: String = "SELECTION",
 
-    val battleRoundsConfig: Map<String, Int> = emptyMap(),
     val currentBattleRound: Int = 1,
 
     val firstBattleRound: String = "",

@@ -52,22 +52,19 @@ fun CompetitorScoreCard(
             ProgressSlider(
                 progress = power,
                 onProgressChange = onPowerChange,
-                title = "Сила",
-                accentColor = accentColor
+                title = "Сила"
             )
 
             ProgressSlider(
                 progress = musicality,
                 onProgressChange = onMusicalityChange,
-                title = "Музыкальность",
-                accentColor = accentColor
+                title = "Музыкальность"
             )
 
             ProgressSlider(
                 progress = creativity,
                 onProgressChange = onCreativityChange,
-                title = "Оригинальность",
-                accentColor = accentColor
+                title = "Оригинальность"
             )
 
             Spacer(modifier = Modifier.height(10.dp))

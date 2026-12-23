@@ -4,7 +4,6 @@ import com.korchagin.data.models.EventEntry
 import com.korchagin.data.models.EventParticipantsEntry
 import com.korchagin.data.models.UserEntry
 import com.korchagin.data.utils.findNominationId
-import com.korchagin.data.utils.toLocalDateOrNull
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.database.database
 import io.ktor.client.HttpClient
@@ -115,9 +114,6 @@ class EventRepositoryImpl(
                     )
                     null
                 }
-            }.filter { event ->
-                val eventDate = event.data.toLocalDateOrNull()
-                eventDate != null && eventDate >= today
             }
 
             // Отладочная информация

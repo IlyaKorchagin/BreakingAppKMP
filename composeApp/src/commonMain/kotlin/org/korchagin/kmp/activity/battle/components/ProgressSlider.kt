@@ -15,13 +15,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.korchagin.kmp.theme.colors.LocalAppColors
 
 @Composable
 fun ProgressSlider(
     progress: Int,
     onProgressChange: (Int) -> Unit,
-    title: String,
-    accentColor: Color = Color(0xFF01A2A6)
+    title: String
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -41,7 +41,7 @@ fun ProgressSlider(
 
             Text(
                 text = "$progress%",
-                color = accentColor,
+                color = LocalAppColors.current.textDefault,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -57,8 +57,8 @@ fun ProgressSlider(
                 .fillMaxWidth()
                 .height(36.dp),
             colors = SliderDefaults.colors(
-                thumbColor = accentColor,
-                activeTrackColor = accentColor,
+                thumbColor = LocalAppColors.current.mainGreen,
+                activeTrackColor = LocalAppColors.current.mainGreen,
                 inactiveTrackColor = Color(0xFF394651)
             )
         )

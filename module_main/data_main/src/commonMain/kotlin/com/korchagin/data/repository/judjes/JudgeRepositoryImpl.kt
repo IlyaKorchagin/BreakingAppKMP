@@ -45,20 +45,23 @@ class JudgeRepositoryImpl : JudgeRepository {
 
         val judgeKey = "judge_${judge.id}"
 
-        val judgeRef = eventsDB.child(event.title)
+        val judgeRef = eventsDB.child(event.id)
             .child("nominationConfig")
             .child(nominationId)
             .child("judges")
             .child(judgeKey)
 
-        val snapshot = judgeRef.valueEvents.first()
-
-        if (snapshot.value != null) {
-            return false
-        }
-
         return try {
+            val snapshot = judgeRef.valueEvents.first()
+
+            if (snapshot.value != null) {
+                return false
+            }
+
             judgeRef.setValue(true)
+
+            println("Судья успешно назначен")
+
             true
         } catch (e: Exception) {
             println("Ошибка назначения судьи: ${e.message}")
@@ -77,21 +80,23 @@ class JudgeRepositoryImpl : JudgeRepository {
 
         val judgeKey = "judge_${judge.id}"
 
-        val judgeRef = eventsDB.child(event.title)
+        val judgeRef = eventsDB.child(event.id)
             .child("nominationConfig")
             .child(nominationId)
             .child("judges")
             .child(judgeKey)
 
-        val snapshot = judgeRef.valueEvents.first()
-
-        if (snapshot.value == null) {
-            println("Судья не назначен на эту номинацию")
-            return false
-        }
-
         return try {
+            val snapshot = judgeRef.valueEvents.first()
+
+            if (snapshot.value == null) {
+                println("Судья не назначен на эту номинацию")
+                return false
+            }
+
             judgeRef.removeValue()
+
+            println("Судья успешно удалён из номинации")
             true
         } catch (e: Exception) {
             println("Ошибка удаления судьи: ${e.message}")

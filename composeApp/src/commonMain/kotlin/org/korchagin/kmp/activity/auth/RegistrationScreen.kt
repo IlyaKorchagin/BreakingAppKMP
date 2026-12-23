@@ -398,7 +398,8 @@ fun RegistrationScreen(
                     } else {
                         Text(
                             text = "Создать аккаунт",
-                            style = Typography.textLg(FontWeights.SemiBold)
+                            style = Typography.textLg(FontWeights.SemiBold),
+                            color = LocalAppColors.current.textDefault
                         )
                     }
                 }
