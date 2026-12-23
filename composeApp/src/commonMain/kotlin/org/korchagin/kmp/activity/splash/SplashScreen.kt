@@ -84,7 +84,6 @@ fun SplashScreen(
                 onUserClick()
             }
         } else {
-            mainViewModel.loadCoachesList()
             onAuthClick()
         }
     }

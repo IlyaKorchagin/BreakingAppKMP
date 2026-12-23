@@ -215,13 +215,6 @@ fun EventsScreen(
                         }
                     }
 
-                    if (readyProtocols.isNotEmpty()) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 6.dp),
-                            color = colors.textDefault.copy(alpha = 0.15f)
-                        )
-                    }
-
                     // Если текущая номинация ещё не завершена
                     if (protocolUrl.isBlank()) {
 
@@ -235,6 +228,12 @@ fun EventsScreen(
                                     isEligibleForNomination
                         }
 
+                        if (readyProtocols.isNotEmpty()) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 6.dp),
+                                color = colors.textDefault.copy(alpha = 0.15f)
+                            )
+                        }
 
                         // Запуск баттла
                         Button(
@@ -270,6 +269,7 @@ fun EventsScreen(
                                 } else {
                                     "Сетка баттлов: ${event.currentNominationId}"
                                 },
+                                color = colors.textDefault,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
