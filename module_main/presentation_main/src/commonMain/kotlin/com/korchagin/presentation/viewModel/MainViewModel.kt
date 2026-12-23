@@ -144,9 +144,23 @@ class MainViewModel(
 
     fun loadCoachesList() {
         viewModelScope.launch {
-            additionalUseCases.getCoaches.getCoaches().collect { coachesList ->
-                _coaches.value = coachesList
-                    .map { it.toCoachModel() }
+            println("COACHES: start loading")
+
+            try {
+                additionalUseCases.getCoaches.getCoaches()
+                    .collect { coachesList ->
+
+                        println("COACHES DB: $coachesList")
+
+                        _coaches.value = coachesList.map {
+                            it.toCoachModel()
+                        }
+
+                        println("COACHES UI: ${_coaches.value}")
+                    }
+            } catch (e: Exception) {
+                println("COACHES ERROR: ${e.message}")
+                e.printStackTrace()
             }
         }
     }
