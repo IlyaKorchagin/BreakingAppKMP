@@ -20,18 +20,27 @@ class AdditionalRepositoryImpl : AdditionalRepository {
     private val fcmTokensDB by lazy {
         Firebase.database.reference("FcmTokens")
     }
-
     override fun getCoaches(): Flow<List<CoachEntry>> = channelFlow {
-        coachesDB.valueEvents.collect { coach ->
-            val coaches = coach.children.mapNotNull {
+        coachesDB.valueEvents.collect { snapshot ->
+
+            val coaches = snapshot.children.mapNotNull { child ->
                 try {
-                    println("LOG: ${it.value}")
-                    it.value<CoachEntry>()
+                    val data = child.value<Map<String, String>>()
+
+                    CoachEntry(
+                        id = data["id"].orEmpty(),
+                        name = data["name"].orEmpty(),
+                        nick = data["nick"].orEmpty(),
+                        avatar = data["avatar"].orEmpty(),
+                        video = data["video"].orEmpty(),
+                        videoRutube = data["videoRutube"].orEmpty(),
+                        description = data["description"].orEmpty()
+                    )
                 } catch (e: Exception) {
-                    println("Error decoding coaches: ${e.message}")
                     null
                 }
             }
+
             send(coaches)
         }
     }
