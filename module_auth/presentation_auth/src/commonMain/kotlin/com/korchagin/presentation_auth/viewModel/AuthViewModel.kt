@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.korchagin.domain_auth.AuthUseCase
 import com.korchagin.domain_main.PupilUseCases
+import com.korchagin.module_common.Gender
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.FirebaseUser
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,10 +41,15 @@ class AuthViewModel(
         password: String,
         name: String,
         coach: List<String>,
+        born: String,
+        gender: Gender,
         onSuccess: () -> Unit,
         onError: (Throwable) -> Unit
     ) {
-        val result = authUseCase.signIn.signIn(email, password)
+        val result = authUseCase.signIn.signIn(
+            email,
+            password
+        )
 
         if (result.isSuccess) {
             try {
@@ -56,10 +62,13 @@ class AuthViewModel(
                     email = email,
                     name = name,
                     coach = coach,
-                    authUid = authUid
+                    authUid = authUid,
+                    born = born,
+                    gender = gender
                 )
 
                 onSuccess()
+
             } catch (e: Exception) {
                 onError(e)
             }

@@ -50,14 +50,16 @@ fun InfoSection(
                 fontWeight = FontWeight.Bold
             ),
         )
-        Text(
-            curPupil.nick,
-            style = TextStyle(
-                textAlign = TextAlign.Center,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            ),
-        )
+        if (curPupil.nick.isNotBlank()) {
+            Text(
+                curPupil.nick,
+                style = TextStyle(
+                    textAlign = TextAlign.Center,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+            )
+        }
         /*  Text(
               setStatus(curPupil.status),
               style = TextStyle(

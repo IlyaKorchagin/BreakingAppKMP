@@ -48,6 +48,8 @@ class PupilRepositoryImpl : PupilRepository {
     override suspend fun createNewPupil(
         email: String,
         name: String,
+        born: String,
+        gender: Gender,
         coach: List<String>,
         authUid: String
     ) {
@@ -62,8 +64,8 @@ class PupilRepositoryImpl : PupilRepository {
                 name = name,
                 avatar = "",
                 authUid = authUid,
-                born = "",
-                gender = Gender.NOTHING,
+                born = born,
+                gender = gender,
                 breaking_start = "",
                 country = "",
                 coach = coach.joinToString(", "),

@@ -149,18 +149,6 @@ fun AnimatedTabWithHorizontalPager(
         }
     }
 
-   /* HorizontalPager(state = pagerState) { page ->
-        AnimatedVisibility(
-            visible = pagerState.currentPage == page,
-            enter = fadeIn(animationSpec = tween(durationMillis = 1200)),
-            exit = fadeOut(animationSpec = tween(durationMillis = 1200))
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxSize()
-            ) {
-                when (page) {*/
     HorizontalPager(
         state = pagerState,
         key = { page -> tabs[page].text }

@@ -17,56 +17,40 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun CustomProgressBar(
-    modifier: Modifier, backgroundColor: Color, foregroundColor: Brush, percent: Int,
-    isShownText: Boolean
+    modifier: Modifier,
+    backgroundColor: Color,
+    foregroundColor: Brush,
+    percent: Int,
+    isShownText: Boolean,
+    unit: String = "%"
 ) {
     val animatedProgress = remember { Animatable(0f) }
 
-    LaunchedEffect(key1 = percent) {
-        animatedProgress.animateTo(percent.toFloat(), animationSpec = tween(durationMillis = 2000))
+    LaunchedEffect(percent) {
+        animatedProgress.animateTo(
+            targetValue = percent.coerceIn(0, 100).toFloat(),
+            animationSpec = tween(durationMillis = 2000)
+        )
     }
+
     Box(
         modifier = modifier
-            .background(backgroundColor)
             .fillMaxWidth()
-
+            .background(backgroundColor)
     ) {
         Box(
-            modifier = modifier
-                .background(foregroundColor)
+            modifier = Modifier
                 .fillMaxWidth(animatedProgress.value / 100f)
-        ) {
-            if (isShownText && percent > 9) Text(
-                text = "${percent}%",
-                modifier = Modifier.align(alignment = Alignment.Center),
-                fontSize = 13.sp,
-                color = Color.Black,
-            )
-        }
-    }
-}
-
-@Composable
-fun CustomProgressBarEdit(
-    modifier: Modifier, backgroundColor: Color, foregroundColor: Brush,  progress: Int
-) {
-
-    Box(
-        modifier = modifier
-            .background(backgroundColor)
-            .fillMaxWidth()
-
-    ) {
-        Box(
-            modifier = modifier
+                .matchParentSize()
                 .background(foregroundColor)
-                .fillMaxWidth(progress / 100f)
-        ) {
+        )
+
+        if (isShownText && percent > 0) {
             Text(
-                text = "${progress}%",
-                modifier = Modifier.align(alignment = Alignment.Center),
+                text = "$percent$unit",
+                modifier = Modifier.align(Alignment.Center),
                 fontSize = 13.sp,
-                color = Color.Black,
+                color = Color.Black
             )
         }
     }

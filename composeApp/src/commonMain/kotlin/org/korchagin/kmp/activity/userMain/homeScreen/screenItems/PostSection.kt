@@ -89,10 +89,10 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.korchagin.kmp.activity.battle.components.ProgressSlider
+import org.korchagin.kmp.helper.getRecordUnit
 import org.korchagin.kmp.helper.setElementColor
 import org.korchagin.kmp.helper.setElementTitle
 import org.korchagin.kmp.theme.colors.LocalAppColors
-
 import org.korchagin.kmp.uiElements.CustomProgressBar
 import team.platforma.infoteam.theme.typography.FontWeights
 import team.platforma.infoteam.theme.typography.Typography
@@ -156,6 +156,8 @@ fun PostSection(
                 THREE_ONE_LEG_STEPS, SIX_TO_COFFEE_STEPS,
                 TURTLE_TO_HANDSTAND
             )
+
+            val recordUnit = getRecordUnit(value.title)
 
             Row(
                 modifier = Modifier
@@ -265,7 +267,7 @@ fun PostSection(
                             Spacer(modifier = Modifier.height(5.dp))
 
                             Text(
-                                text = "Рекорд = $record",
+                                text = "Рекорд = $record $recordUnit",
                                 style = Typography.textLg(
                                     FontWeights.SemiBold
                                 )
@@ -285,26 +287,23 @@ fun PostSection(
                         if (hasRecord) {
                             Spacer(modifier = Modifier.height(5.dp))
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Рекорд = $record",
-                                    style = Typography.textLg(
-                                        FontWeights.SemiBold
-                                    ).copy(color = LocalAppColors.current.textDefault)
-                                )
 
-                                ProgressSlider(record, { newRecord ->
+
+                            ProgressSlider(
+                                progress = record,
+                                onProgressChange = { newRecord ->
                                     record = newRecord
 
                                     mainViewModel.updateClickedPupil(
                                         pupil.setRecord(value.title, newRecord)
                                     )
-                                }, "")
-                            }
+                                },
+                                title = "Рекорд = $record $recordUnit",
+                                unit = getRecordUnit(value.title),
+                                maxValue = 500
+                            )
+
+
                         }
                     }
                 }

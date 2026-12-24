@@ -42,6 +42,8 @@ kotlin {
             //DI
             api(libs.koin.core)
 
+            implementation(project(":module_common"))
+
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
