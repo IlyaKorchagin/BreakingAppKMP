@@ -59,9 +59,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.korchagin.module_common.Gender
 import com.korchagin.presentation.viewModel.MainViewModel
 import com.korchagin.presentation_auth.viewModel.AuthViewModel
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.korchagin.kmp.theme.colors.LocalAppColors
@@ -99,12 +101,18 @@ fun RegistrationScreen(
             .matches(email)
     }
 
+    var gender by rememberSaveable {
+        mutableStateOf("")
+    }
 
-    val isFormValid =
-        name.isNotBlank() &&
-                isEmailValid &&
-                password.length >= 6 &&
-                selected.isNotEmpty()
+    var birthDate by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    var genderExpanded by remember {
+        mutableStateOf(false)
+    }
+
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -263,6 +271,109 @@ fun RegistrationScreen(
                     colors = registrationFieldColors()
                 )
 
+                Box(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = when (gender) {
+                            "MALE" -> "Мужской"
+                            "FEMALE" -> "Женский"
+                            else -> ""
+                        },
+                        onValueChange = {},
+                        readOnly = true,
+                        enabled = !isSubmitting,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = {
+                            Text("Пол")
+                        },
+                        placeholder = {
+                            Text("Выберите пол")
+                        },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { genderExpanded = true },
+                                enabled = !isSubmitting
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = "Выбрать пол"
+                                )
+                            }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = registrationFieldColors()
+                    )
+
+                    DropdownMenu(
+                        expanded = genderExpanded,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        onDismissRequest = { genderExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Мужской") },
+                            onClick = {
+                                gender = "MALE"
+                                genderExpanded = false
+                            }
+                        )
+
+                        DropdownMenuItem(
+                            text = { Text("Женский") },
+                            onClick = {
+                                gender = "FEMALE"
+                                genderExpanded = false
+                            }
+                        )
+                    }
+                }
+
+                val isBirthDateValid = remember(birthDate) {
+                    try {
+                        val parts = birthDate.split(".")
+
+                        if (parts.size != 3 || parts[2].length != 4) {
+                            false
+                        } else {
+                            LocalDate(
+                                year = parts[2].toInt(),
+                                month = parts[1].toInt(),
+                                day = parts[0].toInt()
+                            )
+                            true
+                        }
+                    } catch (e: Exception) {
+                        false
+                    }
+                }
+
+                OutlinedTextField(
+                    value = birthDate,
+                    onValueChange = {
+                        birthDate = it
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isSubmitting,
+                    singleLine = true,
+                    label = {
+                        Text("Дата рождения")
+                    },
+                    placeholder = {
+                        Text("ДД.ММ.ГГГГ")
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text
+                    ),
+                    isError = birthDate.isNotEmpty() && !isBirthDateValid,
+                    supportingText = {
+                        if (birthDate.isNotEmpty() && !isBirthDateValid) {
+                            Text("Введите корректную дату")
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = registrationFieldColors()
+                )
+
                 // Выбор тренеров
                 MultiSelectDropdown(
                     items = coachesList,
@@ -305,6 +416,35 @@ fun RegistrationScreen(
 
                 val normalizedEmail = email.trim().lowercase()
 
+                val formattedBirthDate = remember(birthDate) {
+                    if (!isBirthDateValid) {
+                        ""
+                    } else {
+                        val parts = birthDate.split(".")
+
+                        val day = parts[0].toInt()
+                        val month = parts[1].toInt()
+                        val year = parts[2].toInt()
+
+                        val months = listOf(
+                            "января", "февраля", "марта",
+                            "апреля", "мая", "июня",
+                            "июля", "августа", "сентября",
+                            "октября", "ноября", "декабря"
+                        )
+
+                        "$day ${months[month - 1]} $year"
+                    }
+                }
+
+                val isFormValid =
+                    name.isNotBlank() &&
+                            isEmailValid &&
+                            password.length >= 6 &&
+                            gender.isNotBlank() &&
+                            isBirthDateValid &&
+                            selected.isNotEmpty()
+
                 // Создать аккаунт
                 Button(
                     onClick = {
@@ -315,10 +455,12 @@ fun RegistrationScreen(
 
                             try {
                                 authViewModel.signIn(
-                                    normalizedEmail,
-                                    password,
-                                    name.trim(),
-                                    selected,
+                                    email = normalizedEmail,
+                                    password = password,
+                                    name = name.trim(),
+                                    coach = selected,
+                                    born = formattedBirthDate,
+                                    gender = Gender.valueOf(gender),
                                     onSuccess = {
                                         scope.launch {
                                             try {
@@ -462,7 +604,8 @@ fun MultiSelectDropdown(
                         items.isEmpty() -> "Нет доступных тренеров"
                         selectedItems.isEmpty() -> "Можно выбрать несколько тренеров"
                         else -> "Выбрано тренеров: ${selectedItems.size}"
-                    }
+                    },
+                    color = LocalAppColors.current.textDefault
                 )
             },
             trailingIcon = {

@@ -21,7 +21,9 @@ import org.korchagin.kmp.theme.colors.LocalAppColors
 fun ProgressSlider(
     progress: Int,
     onProgressChange: (Int) -> Unit,
-    title: String
+    title: String,
+    unit: String = "%",
+    maxValue: Int = 100
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -34,13 +36,17 @@ fun ProgressSlider(
         ) {
             Text(
                 text = title,
-                color = Color(0xFFD5DEE5),
+                color = LocalAppColors.current.textDefault,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium
             )
 
             Text(
-                text = "$progress%",
+                text = if (unit == "%") {
+                    "$progress%"
+                } else {
+                    "$progress $unit"
+                },
                 color = LocalAppColors.current.textDefault,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
@@ -48,11 +54,12 @@ fun ProgressSlider(
         }
 
         Slider(
-            value = progress.toFloat(),
+            value = progress.toFloat()
+                .coerceIn(0f, maxValue.toFloat()),
             onValueChange = {
                 onProgressChange(it.toInt())
             },
-            valueRange = 0f..100f,
+            valueRange = 0f..maxValue.toFloat(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(36.dp),

@@ -47,6 +47,7 @@ kotlin {
             //Project modules
             implementation(project(":module_auth:domain_auth"))
             implementation(project(":module_main:domain_main"))
+            implementation(project(":module_common"))
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

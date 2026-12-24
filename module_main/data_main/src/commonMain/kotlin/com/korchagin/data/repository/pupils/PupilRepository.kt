@@ -1,6 +1,7 @@
 package com.korchagin.data.repository.pupils
 
 import com.korchagin.data.models.UserEntry
+import com.korchagin.module_common.Gender
 import com.korchagin.module_common.Response
 import kotlinx.coroutines.flow.Flow
 
@@ -10,6 +11,8 @@ interface PupilRepository {
     suspend fun createNewPupil(
         email: String,
         name: String,
+        born: String,
+        gender: Gender,
         coach: List<String>,
         authUid: String
     )
